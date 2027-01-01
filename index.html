@@ -2022,6 +2022,17 @@
       .replace(/산[\s]*[림렴][\s]*청/g, "산림청");
   }
 
+  // 사진에 같이 찍힌 프로그램 창·주변 글자 중 앞머리 잡음은 덜어낸다(문자 본문이 시작되는 줄부터).
+  function ocrTrimHeader(s) {
+    const lines = s.split("\n");
+    const START = /^(?:[^가-힣A-Za-z0-9]{0,6}\s*)?(?:수\s*[.,]?\s*[신선]|발신\s*일\s*시|신고\s*일\s*시|제\s*[목록]\s*[:：]|상황\s*개\s*요|발생\s*일\s*시|발생\s*위\s*치|사고\s*일\s*시|접수\s*일\s*시)/;
+    const lim = Math.min(lines.length, 14);
+    for (let i = 1; i < lim; i++) {
+      if (START.test(lines[i].trim())) return lines.slice(i).join("\n").trim();
+    }
+    return s;
+  }
+
   function ocrTidyText(t) {
     const LABEL = "(?:발신|발생|신고|사고|접수)\\s*(?:일\\s*시|일\\s*자|장\\s*소|위\\s*치)\\s*[:：]|제\\s*목\\s*[:：]|수\\s*신\\s*[:：]|시\\s*행\\s*[:：]|상\\s*황\\s*개\\s*요|조\\s*치\\s*[사내항용]*\\s*[:：]";
     const junk = new RegExp("^[^가-힣A-Za-z0-9]{0,6}\\s*(?=" + LABEL + ")");
@@ -2030,7 +2041,8 @@
       line.replace(/^[ \t\u00a0]+|[ \t\u00a0]+$/g, "").replace(junk, "")
     ).join("\n");
     s = ocrFixTerms(s);
-    return s.replace(/\n{3,}/g, "\n\n").replace(/[ \t\u00a0]{2,}/g, " ").trim();
+    s = s.replace(/\n{3,}/g, "\n\n").replace(/[ \t\u00a0]{2,}/g, " ").trim();
+    return ocrTrimHeader(s);
   }
 
   // 사진으로 새 보고를 시작할 때는, 화면에 떠 있는 예시 값이 결과에 섞이지 않게 비운 뒤 채운다.
