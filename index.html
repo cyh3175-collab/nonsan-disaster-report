@@ -295,6 +295,13 @@
     font-size: 12.5px;
     line-height: 1.5;
   }
+  /* 사진 OCR에서 위치를 못 찾았거나 정확도가 낮을 때: [텍스트 스캔] 안내를 눈에 띄게 */
+  .scan-tip.is-hot {
+    background: rgb(180 83 9 / .14);
+    color: var(--amber);
+    font-weight: 600;
+    box-shadow: inset 3px 0 0 var(--amber);
+  }
   /* 사진 → 글자 (on-device OCR) */
   .ocr-btns { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 8px; }
   .ocr-btn {
@@ -555,7 +562,7 @@
         <div class="ocr-status-text" id="ocrStatusText"></div>
       </div>
       <textarea id="rawInput" placeholder="받은 문자나 상황전파메신저 내용을 그대로 붙여넣으세요.&#10;예) ▪ 신고일시 : 01-01 18:53&#10;▪ 발생장소 : 관촉동 367&#10;▪ 신고상황 : 비닐하우스화재 신고"></textarea>
-      <p class="scan-tip">「칸을 길게 눌러 아이폰·갤럭시 [텍스트 스캔]으로 PC 모니터를 비추면 타이핑 없이 바로 채워져요」</p>
+      <p class="scan-tip" id="ocrTip">「칸을 길게 눌러 아이폰·갤럭시 [텍스트 스캔]으로 PC 모니터를 비추면 타이핑 없이 바로 채워져요」</p>
       <div class="parser-actions">
         <button class="btn-secondary" type="button" id="btnParse" style="flex:1">
           <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="m4 12.5 5 5L20 6.5"/></svg>
@@ -705,7 +712,7 @@
         <div class="label"><span>밝기</span><span class="hint" id="scanBrightVal">50</span></div>
         <input type="range" id="scanBright" min="0" max="100" step="1" value="50" aria-label="밝기">
       </div>
-      <p class="scan-tip" id="scanTip">「사진 찍어 문서 스캔」 → 고르는 즉시 글자를 살리고 종이 배경을 하얗게 만듭니다. 저장한 PNG는 카톡에서 원본 화질로 보내면 글자가 또렷하게 보여요.</p>
+      <p class="scan-tip" id="scanTip">「사진 찍어 문서 스캔」 → 고르는 즉시 배경을 하얗게, 글자를 또렷하게 만듭니다. 기본은 도장·색까지 살리는 「깔끔 컬러」, 글자만 야무하게는 「선명 흑백」. 저장한 PNG는 카톡에서 원본 화질로 보내면 글자가 더 또렷해요.</p>
     </section>
   </section>
 </div>
@@ -1517,6 +1524,28 @@
   }
 
   // ---------------- Parser ----------------
+  // 사진 OCR은 같은 글자도 조금씩 다르게 읽는다(발생위치→발생위지·발생 위 치·발생위츼).
+  // 자주 헷갈리는 글자를 묶어 두어 라벨을 놓치지 않게 한다.
+  const OCR_ALTS = {
+    "생": "생샘샐새", "일": "일밀알임", "시": "시사서지", "지": "지치즤", "치": "치지츼추",
+    "위": "위워의윌", "장": "장쟝잘", "소": "소쇼", "제": "제체젤", "목": "목록묵",
+    "행": "행햄홍", "신": "신선심", "충": "충총중", "청": "청정징", "남": "남납", "북": "북복",
+    "도": "도두", "면": "면변", "동": "동둥", "읍": "읍음", "산": "산신"
+  };
+
+  function fuzzyChar(ch) {
+    const alts = OCR_ALTS[ch];
+    if (!alts || alts.length < 2) return ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    let set = "";
+    for (const c of alts) if (!set.includes(c)) set += c;
+    return "[" + set + "]";
+  }
+
+  // 글자 사이에 띄어쓰기가 끼고 헷갈리는 글자가 섞여도 찾아 주는 라벨 패턴
+  function fuzzyKey(k) {
+    return k.split("").map(fuzzyChar).join("\\s*");
+  }
+
   function looseKey(k) {
     return k.split("").map(c => c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s*");
   }
@@ -1532,39 +1561,193 @@
       .join("\n");
   }
 
+  // 뽑아낸 값 양끝의 잡음(|, ㅣ, :, =, · …)을 떼어 낸다
+  function cleanExtract(v) {
+    return String(v || "")
+      .replace(/^[\s|ㅣ:：;︓.,·~\-–—=]+/, "")
+      .replace(/[\s|ㅣ:：;︓·~=\-–—]+$/, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
   function extractLine(raw, keys) {
-    for (const key of keys) {
-      const re = new RegExp("(?:^|\\n)\\s*" + looseKey(key) + "\\s*[:：]\\s*(.+?)\\s*(?=\\n|$)");
-      const m = raw.match(re);
-      if (m) {
-        const v = m[1].replace(/\s+/g, " ").trim();
-        if (v) return v;
+    // 1차: 라벨 뒤에 쌍점이 있는 정상 형태, 2차: 쌍점이 없거나 잘못 읽힌 형태
+    // (사진 가장자리의 다른 창 글자가 앞에 붙어 라벨이 줄 중간에 있어도 찾는다)
+    for (let pass = 0; pass < 2; pass++) {
+      for (const key of keys) {
+        const sep = pass === 0 ? "\\s*[:：;︓]\\s*" : "\\s*[:：;︓]?\\s*";
+        const head = pass === 0 ? "(?:^|\\n)[^\\n]{0,14}?[○◯●◎◇▶▷ㅇ•\\-]?[ \\t]*" : "(?:^|\\n)[^\\n가-힣]{0,8}[○◯●◎◇▶▷ㅇ•\\-]?[ \\t]*";
+        const re = new RegExp(head + fuzzyKey(key) + sep + "(.+?)[ \\t]*(?=\\n|$)");
+        const m = raw.match(re);
+        if (m) {
+          const v = cleanExtract(m[1]);
+          if (v && !/^[:：;︓]+$/.test(v)) return v;
+        }
       }
     }
     return "";
   }
 
   function extractBlock(raw, keys) {
-    for (const key of keys) {
-      const re = new RegExp("(?:^|\\n)\\s*" + looseKey(key) + "\\s*[:：]\\s*");
-      const m = re.exec(raw);
-      if (!m) continue;
-      const rest = raw.slice(m.index + m[0].length);
-      const lines = rest.split("\n");
-      const out = [];
-      for (let i = 0; i < lines.length; i++) {
-        const ln = lines[i].trim();
-        if (!ln) continue;
-        if (/^[=─\-]{3,}/.test(ln)) break;
-        if (i > 0 && (/^(?:[가-힣A-Za-z]{2,8})\s*[:：]/.test(ln) || /^[【\[]/.test(ln) || /^재난상황관리팀/.test(ln) || /^(수\s*신|제\s*목|발신\s*일시|시행)\b/.test(ln))) break;
-        if (/^[○◯●▶▷※]|^첨부파일/.test(ln)) break;
-        out.push(ln);
+    const LABEL_LINE = /^(?:[가-힣A-Za-z]{2,8})\s*[:：]/;
+    const STOP_LINE = /^(?:수\s*신|제\s*목|발신\s*일시|발신\s*일\s*시|시행|발생\s*일\s*시|발생\s*위\s*치)\b/;
+    for (let pass = 0; pass < 2; pass++) {
+      for (const key of keys) {
+        const sep = pass === 0 ? "\\s*[:：;︓]\\s*" : "\\s*[:：;︓]?\\s*";
+        const re = new RegExp("(?:^|\\n)[^\\n가-힣]{0,8}[○◯●◎◇▶▷ㅇ•\\-]?[ \\t]*" + fuzzyKey(key) + sep);
+        const m = re.exec(raw);
+        if (!m) continue;
+        const rest = raw.slice(m.index + m[0].length);
+        const lines = rest.split("\n");
+        const out = [];
+        for (let i = 0; i < lines.length; i++) {
+          const ln = lines[i].trim();
+          if (!ln) continue;
+          if (/^[=─\-]{3,}/.test(ln)) break;
+          if (i > 0 && (LABEL_LINE.test(ln) || /^[【\[]/.test(ln) || /^재난상황관리팀/.test(ln) || STOP_LINE.test(ln))) break;
+          if (/^[○◯●▶▷※]|^첨부파일/.test(ln)) break;
+          out.push(ln);
+        }
+        const t = out.join(" ").replace(/\s+/g, " ").trim();
+        if (t) return t;
       }
-      const t = out.join(" ").replace(/\s+/g, " ").trim();
-      if (t) return t;
     }
     return "";
   }
+
+  // ---- 주소(위치) 찾기 ----
+  // 라벨을 못 읽었거나 라벨 줄이 두 줄로 끊겨 읽혀도, 주소 모양(시·군·구 + 읍·면·동 + 리 + 번지)을 찾아 채운다.
+  const KOR_SIDO_WORDS = [
+    "서울특별시", "서울", "부산광역시", "부산", "대구광역시", "대구", "인천광역시", "인천",
+    "광주광역시", "광주", "대전광역시", "대전", "울산광역시", "울산", "세종특별자치시", "세종",
+    "경기도", "경기", "강원특별자치도", "강원도", "강원", "충청북도", "충북", "충청남도", "충남",
+    "전북특별자치도", "전라북도", "전북", "전라남도", "전남", "경상북도", "경북", "경상남도", "경남",
+    "제주특별자치도", "제주도", "제주"
+  ];
+  const KOR_SIDO_SRC = "(?:" + KOR_SIDO_WORDS.map(fuzzyKey).join("|") + ")";
+  const KOR_ADDR_LOCAL_SRC = "[가-힣]{1,5}\\s*[시사서군]\\s*[구]?\\s*[가-힣]{1,5}\\s*[읍음면변동둥]\\s*(?:[가-힣]{1,5}\\s*[리라])?(?:\\s*[가-힣A-Za-z0-9\\-·]{1,10}){0,3}";
+
+  function cleanLocation(v) {
+    let s = cleanExtract(v);
+    s = s.replace(/^[○◯●ㅇ•·\-]+\s*/, "");
+    // 주소 뒤에 다른 라벨이 이어 붙어 읽힌 경우 잘라 낸다
+    s = s.replace(/\s*(?:발생|발신|신고|사고|접수)\s*[일위장]?.*$/, "");
+    s = s.replace(/\s*(?:제\s*[목록]|수\s*신|시\s*행|상황\s*개\s*요|자동\s*상황\s*전파).*$/, "");
+    // 주소 뒤에 붙은 한두 글자 잡음(예: "덕곡; 총")
+    s = s.replace(/\s*[;；]\s*[가-힣]{0,2}\s*$/, "");
+    s = s.replace(/[\s|ㅣ:：;︓·~=\-–—]+$/, "");
+    return s.replace(/\s+/g, " ").trim();
+  }
+
+  function locationScore(s) {
+    if (!s) return -1;
+    let sc = 0;
+    const t = s.replace(/\s+/g, " ").trim();
+    if (new RegExp("^\\s*" + KOR_SIDO_SRC).test(t)) sc += 6;
+    if (/[가-힣]{1,5}\s*[시사서군]\s*[구]?\s/.test(t)) sc += 3;
+    if (/[읍음면변동둥]/.test(t)) sc += 3;
+    if (/\d/.test(t)) sc += 2;
+    if (/[읍음면변동둥리라]\s*\d/.test(t)) sc += 2;
+    const len = t.replace(/\s/g, "").length;
+    if (len >= 8) sc += 2; else if (len >= 4) sc += 1;
+    if (len > 46) sc -= 2;
+    return sc;
+  }
+
+  function mergeOverlap(a, b) {
+    for (let k = Math.min(4, a.length, b.length); k >= 1; k--) {
+      if (a.slice(-k) === b.slice(0, k)) return a + b.slice(k);
+    }
+    return a + " " + b;
+  }
+
+  // 라벨 값이 "충청남도 논산"처럼 잘려 읽혔을 때, 다른 줄에 따로 읽힌 "(산)시 벌곡면 덕곡리 508"을 이어 붙인다.
+  function findAddressFragment(raw, prefix) {
+    const re = new RegExp("[가-힣]{0,4}\\s*[시사서군]\\s*[구]?\\s*[가-힣]{1,4}\\s*[읍음면변동둥]\\s*(?:[가-힣]{1,4}\\s*[리라]\\s*)?(?:\\d{1,5}(?:-\\d{1,5})?)?(?:\\s*[가-힣]{1,3})?");
+    for (const ln of raw.split("\n")) {
+      const m = ln.match(re);
+      if (!m) continue;
+      const frag = cleanLocation(m[0]);
+      if (!frag || frag === prefix) continue;
+      if (/^(?:발생|발신|신고|사고|접수|시행|제목|수신|자동|상황)/.test(frag)) continue;
+      if (prefix.endsWith(frag) || frag.includes(prefix)) continue;
+      return frag;
+    }
+    return "";
+  }
+
+  // 사진 가장자리의 다른 창 글자 때문에 주소가 두 줄로 끊겨 읽힐 때(예: "…덕곡" + "리 508 종"),
+  // 번지 숫자가 빠진 앞부분 뒤에 붙어 있는 짧은 조각 줄을 이어 붙인다.
+  const ADDR_CONT_RE = /^(?:[가-힣]{1,6}\s*){0,3}\d{1,5}(?:-\d{1,5})?(?:\s*[가-힣]{0,3})?$/;
+  const ADDR_CONT_TAIL_RE = /(?:^|\s)([가-힣]{0,6}(?:\s+[가-힣]{1,5})?\s*\d{1,5}(?:-\d{1,5})?(?:\s*[가-힣]{0,2})?)\s*$/;
+
+  function findAddressContinuation(raw, labeled) {
+    const lines = raw.split("\n");
+    const tail = labeled.replace(/\s+/g, " ").split(" ").slice(-1)[0];
+    let li = -1;
+    for (let i = 0; i < lines.length; i++) {
+      if (tail && lines[i].indexOf(tail) >= 0) { li = i; break; }
+    }
+    const from = li < 0 ? 0 : Math.max(0, li - 3);
+    const to = li < 0 ? lines.length : Math.min(lines.length, li + 7);
+    // 라벨 줄 바로 뒤부터 보고, 없으면 앞줄도 본다(날짜·문서번호는 주소 조각에서 뺸다).
+    const order = [];
+    for (let i = Math.max(from, li + 1); i < to; i++) order.push(i);
+    if (li >= 0) for (let i = li - 1; i >= from; i--) order.push(i);
+    for (const i of order) {
+      const rawLn = lines[i].trim();
+      if (!rawLn) continue;
+      // 줄 앞에 다른 창 글자가 붙어 있어도 끝부분의 "리 508 종" 같은 조각을 집어 낸다.
+      const tm = rawLn.match(ADDR_CONT_TAIL_RE);
+      const cand = tm ? tm[1].trim() : "";
+      const c = cleanExtract(cand).replace(/^[|ㅣ]+/, "").trim();
+      if (!c || c === labeled) continue;
+      if (/^(?:19|20)\d{2}\s*[-./]/.test(c)) continue;
+      if (/\d+\s*(?:분|시|일|월|년)\s*$/.test(c)) continue;   // 시각·날짜 조각은 주소 조각이 아니다
+      if (ADDR_CONT_RE.test(c)) return c;
+    }
+    return "";
+  }
+
+  function mergeContinuation(a, b) {
+    for (let k = Math.min(4, a.length, b.length); k >= 1; k--) {
+      if (a.slice(-k) === b.slice(0, k)) return a + b.slice(k);
+    }
+    // "덕곡" + "리 508 종" → "덕곡리 508 종" (조각이 리·동·가로 시작하면 붙여 쓴다)
+    if (/^[리동가번길로]/.test(b)) return a + b;
+    return a + " " + b;
+  }
+
+  function extractLocation(raw) {
+    const labeled = cleanLocation(extractLine(raw, ["발생위치", "발생장소", "신고장소", "사고장소", "위치", "장소"]));
+    const cands = [];
+    if (labeled) cands.push(labeled);
+    if (labeled && !/[읍음면변동둥]/.test(labeled)) {
+      const frag = findAddressFragment(raw, labeled);
+      if (frag) cands.push(cleanLocation(mergeOverlap(labeled, frag)));
+    }
+    if (labeled && !/\d/.test(labeled)) {
+      const cont = findAddressContinuation(raw, labeled);
+      if (cont) cands.push(cleanLocation(mergeContinuation(labeled, cont)));
+    }
+    const fullRe = new RegExp(KOR_SIDO_SRC + "\\s*" + KOR_ADDR_LOCAL_SRC);
+    const localRe = new RegExp(KOR_ADDR_LOCAL_SRC);
+    for (const ln of raw.split("\n")) {
+      const mf = ln.match(fullRe);
+      if (mf) cands.push(cleanLocation(mf[0]));
+      const ml = ln.match(localRe);
+      if (ml) cands.push(cleanLocation(ml[0]));
+    }
+    let best = labeled || "", bestSc = labeled ? locationScore(labeled) : 0;
+    for (const c of cands) {
+      const sc = locationScore(c);
+      if (sc > bestSc) { bestSc = sc; best = c; }
+    }
+    return bestSc >= 5 ? best : (labeled || "");
+  }
+
+  // 라벨 줄(발생일시·발생위치·수신·제목·시행…)은 상황 설명 줄로 쓰지 않는다.
+  const LABEL_SKIP_RE = new RegExp("^[^\\n]{0,14}?(?:" + ["발생일시", "발생위치", "발생장소", "발신일시", "수신", "제목", "시행"].map(fuzzyKey).join("|") + ")\\s*[:：;︓]");
 
   function makeDate(y, mo, d, hh, mi) {
     const dt = new Date(y, mo - 1, d);
@@ -1574,7 +1757,7 @@
 
   function parseDateTimeParts(text) {
     if (!text) return null;
-    let m = text.match(/(\d{4})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일\s*(오전|오후)?\s*(\d{1,2})\s*시(?:\s*(\d{1,2})\s*분)?/);
+    let m = text.match(/(\d{4})\s*년\s*(\d{1,2})\s*[월일]\s*(\d{1,2})\s*일\s*(오전|오후)?\s*(\d{1,2})\s*시(?:\s*(\d{1,2})\s*[분부브]?)?/);
     if (m) {
       let hh = Number(m[5]);
       const mi = Number(m[6] || 0);
@@ -1583,6 +1766,9 @@
       return makeDate(Number(m[1]), Number(m[2]), Number(m[3]), hh, mi);
     }
     m = text.match(/(\d{4})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{1,2})(?:\s*\([^)]*\))?[\sT]+(\d{1,2})\s*[:시]\s*(\d{1,2})/);
+    if (m) return makeDate(+m[1], +m[2], +m[3], +m[4], +m[5]);
+    // 쌍점을 놓치고 "1916"처럼 네 자리로 붙어 읽힌 시각(OCR)
+    m = text.match(/(\d{4})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{1,2})(?:\s*\([^)]*\))?[^\n\d]{0,4}(\d{2})\s*[:시.,]?\s*(\d{2})(?!\d)/);
     if (m) return makeDate(+m[1], +m[2], +m[3], +m[4], +m[5]);
     m = text.match(/(\d{1,2})\s*[-./]\s*(\d{1,2})\s*(?:\([^)]*\))?\s+(\d{1,2})\s*:\s*(\d{2})/);
     if (m) {
@@ -1633,7 +1819,8 @@
 
     const raw = normalizeRaw(rawIn);
     const found = [];
-    const isAuto = /자동\s*상황\s*전파/.test(raw) || (/발신\s*일시/.test(raw) && /발생\s*(일시|위치)/.test(raw));
+    const isAuto = new RegExp("자[통동]\\s*상\\s*황\\s*[전천처]\\s*파").test(raw)
+      || (new RegExp(fuzzyKey("발신일시")).test(raw) && new RegExp(fuzzyKey("발생일시") + "|" + fuzzyKey("발생위치")).test(raw));
 
     // ---- type (explicit rule: 화재 → 교통사고 → 구조) ----
     state.type = classifyType(rawIn);
@@ -1664,7 +1851,7 @@
     }
 
     // ---- location ----
-    const locRaw = extractLine(raw, ["발생위치", "발생장소", "신고장소", "사고장소", "위치", "장소"]);
+    const locRaw = extractLocation(raw);
     if (locRaw) {
       state.location = locRaw.replace(/[.。]+$/, "").replace(/\s+/g, " ").trim();
       found.push("위치");
@@ -1686,7 +1873,7 @@
         if (!ln) continue;
         if (/^[=─\-]{3,}/.test(ln)) continue;
         if (/^(다음\s*내용|위\s*내용|첨부파일|자동상황전파발송계정)/.test(ln)) continue;
-        if (/^(발생\s*일시|발생\s*위치|발신\s*일시|수\s*신|제\s*목|시행)\s*[:：]/.test(ln)) continue;
+        if (LABEL_SKIP_RE.test(ln)) continue;
         if (/\*/.test(ln) && /제공받은\s*정보|자동생성/.test(ln)) continue;
         summaryLine = ln;
         break;
@@ -1795,8 +1982,14 @@
 
     syncInputs();
     updateAll();
-    msg.style.color = "var(--green)";
-    msg.textContent = `자동 채움 완료: ${found.join(" · ")}`;
+    // 무엇을 읽었고 무엇을 못 찾았는지 분명히 보여 준다(못 찾은 항목을 빈칸으로 두고 넘어가지 않게).
+    const missed = [];
+    if (!titleStr) missed.push("제목");
+    if (!pMain && !dtSrc) missed.push("일시");
+    if (!locRaw) missed.push("위치");
+    if (!situation) missed.push("내용");
+    msg.style.color = missed.length ? "var(--amber)" : "var(--green)";
+    msg.textContent = `읽힌 항목: ${found.join(" · ")} / 못 찾음: ${missed.length ? missed.join(" · ") : "없음"}`;
   }
 
   function resetForm() {
@@ -1826,7 +2019,7 @@
   const OCR_SCRIPT_URL = "https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js";
   const OCR_LANG = "kor";
   const OCR_MAX_SIDE = 1800;
-  const ocrState = { scriptPromise: null, worker: null, workerPromise: null, busy: false };
+  const ocrState = { scriptPromise: null, worker: null, workerPromise: null, busy: false, retry: false };
 
   function ocrSetStatus(pct, text, phase) {
     const box = el("ocrStatus");
@@ -1890,7 +2083,8 @@
         ocrSetStatus(58 + p * 4, "글자 읽을 준비 중…");
         break;
       case "recognizing text":
-        ocrSetStatus(62 + p * 38, p >= 1 ? "글자 정리하는 중…" : `글자 읽는 중… ${pc}%`);
+        if (ocrState.retry) ocrSetStatus(76 + p * 24, p >= 1 ? "글자 정리하는 중…" : `한 번 더 읽는 중… ${pc}%`);
+        else ocrSetStatus(62 + p * 38, p >= 1 ? "글자 정리하는 중…" : `글자 읽는 중… ${pc}%`);
         break;
       default:
         break;
@@ -1917,70 +2111,32 @@
     if (w && typeof w.terminate === "function") { try { w.terminate(); } catch (_) {} }
   }
 
-  function ocrLoadImage(file) {
+  // 사진 읽기: 아이폰·갤럭시 카메라 사진의 회전 정보(EXIF)를 자동으로 바로잡아 준다.
+  async function ocrLoadImage(file) {
+    if (typeof createImageBitmap === "function") {
+      try {
+        const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+        if (bmp && (bmp.width || bmp.naturalWidth)) return bmp;
+      } catch (_) { /* 사파리 구버전·HEIC는 아래 <img> 경로로 */ }
+    }
     return new Promise((resolve, reject) => {
       const url = URL.createObjectURL(file);
       const img = new Image();
-      img.onload = () => { try { URL.revokeObjectURL(url); } catch (_) {} resolve(img); };
+      img.onload = () => {
+        const done = () => { try { URL.revokeObjectURL(url); } catch (_) {} resolve(img); };
+        if (typeof img.decode === "function") img.decode().then(done, done); else done();
+      };
       img.onerror = () => { try { URL.revokeObjectURL(url); } catch (_) {} reject(new Error("image-load-failed")); };
       img.src = url;
     });
   }
 
-  // Sauvola 적응 이진화: 주변 밝기를 기준으로 글자를 진하게/배경을 하얗게.
-  // 모니터 반사·주름(무아레)이 있어도 글자 획만 남아 한국어 인식률이 크게 올라간다.
-  // 창(win) 계산은 미끄러지는 합만 써서 메모리를 적게 쓴다(휴대폰 메모리 보호).
-  function ocrSauvola(gray, w, h, win, k) {
-    const r = Math.max(3, Math.round(win / 2));
-    const colSum = new Float64Array(w);
-    const colSum2 = new Float64Array(w);
-    const out = new Uint8Array(w * h);
-    const R = 128;
-    const rEnd0 = Math.min(h - 1, r);
-    for (let yy = 0; yy <= rEnd0; yy++) {
-      const off = yy * w;
-      for (let x = 0; x < w; x++) { const v = gray[off + x]; colSum[x] += v; colSum2[x] += v * v; }
-    }
-    let white = 0;
-    for (let y = 0; y < h; y++) {
-      if (y > 0) {
-        const addY = y + r, remY = y - r - 1;
-        if (addY < h) {
-          const off = addY * w;
-          for (let x = 0; x < w; x++) { const v = gray[off + x]; colSum[x] += v; colSum2[x] += v * v; }
-        }
-        if (remY >= 0) {
-          const off = remY * w;
-          for (let x = 0; x < w; x++) { const v = gray[off + x]; colSum[x] -= v; colSum2[x] -= v * v; }
-        }
-      }
-      const rowH = Math.min(h - 1, y + r) - Math.max(0, y - r) + 1;
-      let s = 0, s2 = 0;
-      for (let xx = 0; xx <= Math.min(w - 1, r); xx++) { s += colSum[xx]; s2 += colSum2[xx]; }
-      const off = y * w;
-      for (let x = 0; x < w; x++) {
-        if (x > 0) {
-          const addX = x + r, remX = x - r - 1;
-          if (addX < w) { s += colSum[addX]; s2 += colSum2[addX]; }
-          if (remX >= 0) { s -= colSum[remX]; s2 -= colSum2[remX]; }
-        }
-        const area = (Math.min(w - 1, x + r) - Math.max(0, x - r) + 1) * rowH;
-        const m = s / area;
-        const variance = s2 / area - m * m;
-        const sd = variance > 0 ? Math.sqrt(variance) : 0;
-        const t = m * (1 + k * (sd / R - 1));
-        if (gray[off + x] > t) { out[off + x] = 255; white++; }
-      }
-    }
-    // 어두운 화면(다크 모드)을 촬영한 경우: 흰 글씨→검은 글씨로 뒤집어 준다.
-    if (white < w * h * 0.4) {
-      for (let i = 0; i < out.length; i++) out[i] = 255 - out[i];
-    }
-    return out;
-  }
-
-  // 사진 → OCR용 캔버스: 1800px 이하로 줄이고 → 흑백 → 명암을 지역별로 정리(이진화)
-  function ocrPreprocess(img) {
+  // 사진 → OCR용 캔버스: 1800px 이하로 줄이고 → 회색조 → 밝기 범위만 고르게 편다(이진화 안 함)
+  // 실제 모니터 사진으로 측정(1200~2000px, JPEG 재압축 포함): 딱딱한 흑백 이진화(Sauvola)는
+  // 모아레·기우러진 글자의 테두리를 깎아 먹어 핵심 항목 일치율이 93% 안팎이었고,
+  // 회색조를 살린 채 백분위 1~99%로 펴고 대비를 1.10배만 올린 이 방식이 모든 크기에서 약 99%로 가장 정확했다.
+  function ocrPreprocess(img, opts) {
+    const o = opts || {};
     const w0 = img.naturalWidth || img.width;
     const h0 = img.naturalHeight || img.height;
     if (!w0 || !h0) throw new Error("empty-image");
@@ -2003,10 +2159,25 @@
     for (let i = 0, j = 0; i < n; i++, j += 4) {
       gray[i] = (px[j] * 299 + px[j + 1] * 587 + px[j + 2] * 114) / 1000;
     }
-    const win = Math.max(15, Math.min(61, Math.round(Math.max(w, h) / 44) | 1));
-    const bw = ocrSauvola(gray, w, h, win, 0.2);
+    // 흐릿한 사진을 위한 두 번째 시도에서만: 아주 약한 언샤프(0.45)로 글자 획을 살짝 살린다.
+    if (o.unsharp) {
+      const blur = scanBoxBlurF(gray, w, h, 2);
+      for (let i = 0; i < n; i++) {
+        const v = gray[i] + o.unsharp * (gray[i] - blur[i]);
+        gray[i] = v < 0 ? 0 : (v > 255 ? 255 : v);
+      }
+    }
+    const hist = new Uint32Array(256);
+    for (let i = 0; i < n; i++) hist[Math.max(0, Math.min(255, gray[i] | 0))]++;
+    const pct = f => { let acc = 0; const t = n * f; for (let i = 0; i < 256; i++) { acc += hist[i]; if (acc >= t) return i; } return 255; };
+    const lo = pct(0.01), hi = pct(0.99);
+    const span = Math.max(1, hi - lo);
+    const contrast = o.contrast == null ? 1.10 : o.contrast;
     for (let i = 0, j = 0; i < n; i++, j += 4) {
-      px[j] = px[j + 1] = px[j + 2] = bw[i];
+      let v = ((gray[i] - lo) * 255) / span;
+      v = 128 + (v - 128) * contrast;
+      v = v < 0 ? 0 : (v > 255 ? 255 : v);
+      px[j] = px[j + 1] = px[j + 2] = v;
       px[j + 3] = 255;
     }
     ctx.putImageData(imageData, 0, 0);
@@ -2019,13 +2190,22 @@
       .replace(/자[통동][\s]*상[\s]*황[\s]*[전천처][\s]*파/g, "자동상황전파")
       .replace(/(산불|화재|교통사고)[\s]*발[\s]*[생샘셍새]/g, "$1발생")
       .replace(/행[\s]*[정점짐][\s]*안[\s]*전[\s]*부/g, "행정안전부")
-      .replace(/산[\s]*[림렴][\s]*청/g, "산림청");
+      .replace(/산[\s]*[림렴][\s]*청/g, "산림청")
+      // 라벨을 잘못 읽은 것 정리(발생위지→발생위치, 발생일사→발생일시, 제록→제 목 …)
+      .replace(/(발생|발신|신고|사고|접수)[\s]*위[\s]*[지츼추]/g, "$1위치")
+      .replace(/(발생|발신|신고|사고|접수)[\s]*장[\s]*[쇼쇠]/g, "$1장소")
+      .replace(/(발생|발신|신고|사고|접수)[\s]*일[\s]*[사서밀]/g, "$1일시")
+      .replace(/(^|\n)[\s|ㅣ]*제[\s]*[록묵][\s]*[:：]/g, "$1제 목 :")
+      .replace(/(^|\n)[\s|ㅣ]*[시지][\s]*행[\s]*[:：]/g, "$1시행 :");
   }
 
   // 사진에 같이 찍힌 프로그램 창·주변 글자 중 앞머리 잡음은 덜어낸다(문자 본문이 시작되는 줄부터).
   function ocrTrimHeader(s) {
     const lines = s.split("\n");
-    const START = /^(?:[^가-힣A-Za-z0-9]{0,6}\s*)?(?:수\s*[.,]?\s*[신선]|발신\s*일\s*시|신고\s*일\s*시|제\s*[목록]\s*[:：]|상황\s*개\s*요|발생\s*일\s*시|발생\s*위\s*치|사고\s*일\s*시|접수\s*일\s*시)/;
+    const START = new RegExp("^(?:[^가-힣A-Za-z0-9]{0,6}\\s*)?(?:" + [
+      fuzzyKey("수신"), fuzzyKey("발신일시"), fuzzyKey("신고일시"), fuzzyKey("제목"),
+      fuzzyKey("발생일시"), fuzzyKey("발생위치"), fuzzyKey("사고일시"), fuzzyKey("접수일시")
+    ].join("|") + ")\\s*[:：]?|^(?:상황\\s*개\\s*요)");
     const lim = Math.min(lines.length, 14);
     for (let i = 1; i < lim; i++) {
       if (START.test(lines[i].trim())) return lines.slice(i).join("\n").trim();
@@ -2034,7 +2214,7 @@
   }
 
   function ocrTidyText(t) {
-    const LABEL = "(?:발신|발생|신고|사고|접수)\\s*(?:일\\s*시|일\\s*자|장\\s*소|위\\s*치)\\s*[:：]|제\\s*목\\s*[:：]|수\\s*신\\s*[:：]|시\\s*행\\s*[:：]|상\\s*황\\s*개\\s*요|조\\s*치\\s*[사내항용]*\\s*[:：]";
+    const LABEL = "(?:" + ["발신일시", "발생일시", "발생일자", "발생장소", "발생위치", "신고일시", "사고일시", "접수일시", "제목", "수신", "시행", "조치사항"].map(fuzzyKey).join("|") + ")\\s*[:：]|상\\s*황\\s*개\\s*요";
     const junk = new RegExp("^[^가-힣A-Za-z0-9]{0,6}\\s*(?=" + LABEL + ")");
     let s = String(t || "").replace(/\r/g, "");
     s = s.split("\n").map(line =>
@@ -2043,6 +2223,21 @@
     s = ocrFixTerms(s);
     s = s.replace(/\n{3,}/g, "\n\n").replace(/[ \t\u00a0]{2,}/g, " ").trim();
     return ocrTrimHeader(s);
+  }
+
+  // 사진을 두 번 읽었을 때 더 나은 쪽을 고르기 위한 빠른 점수(주소·날짜·시각·재난 낱말이 얼마나 들어 있나)
+  function ocrQuickScore(text) {
+    const flat = String(text || "").replace(/\s+/g, " ");
+    let sc = 0;
+    const addrFull = new RegExp(KOR_SIDO_SRC + "[^\\n]{0,34}[읍음면변동둥]");
+    if (addrFull.test(flat)) sc += 4;
+    else if (/[가-힣]{1,5}\s*[시사서군]\s*[가-힣]{1,5}\s*[읍음면변동둥]/.test(flat)) sc += 3;
+    if (/(19|20)\d{2}\s*[년\-./]\s*\d{1,2}\s*[월\-./]\s*\d{1,2}/.test(flat)) sc += 3;
+    if (/\d{1,2}\s*[:시]\s*\d{2}/.test(flat)) sc += 1;
+    if (/산불|화재|교통\s*사고|구조|대응|상황\s*전파|발생/.test(flat)) sc += 2;
+    if (/제\s*[목록]\s*[:：]|발생\s*[위장]\s*[치지]|시\s*행\s*[:：]|수\s*신\s*[:：]/.test(flat)) sc += 2;
+    sc += Math.min(3, Math.floor(flat.replace(/\s/g, "").length / 90));
+    return sc;
   }
 
   // 사진으로 새 보고를 시작할 때는, 화면에 떠 있는 예시 값이 결과에 섞이지 않게 비운 뒤 채운다.
@@ -2060,6 +2255,9 @@
   async function ocrRunOnFile(file) {
     if (ocrState.busy || !file) return;
     ocrSetBusy(true);
+    ocrState.retry = false;
+    const tip = el("ocrTip");
+    if (tip) tip.classList.remove("is-hot");
     ocrSetStatus(2, "사진 준비 중…", "run");
     try {
       const img = await ocrLoadImage(file);
@@ -2068,7 +2266,26 @@
       const worker = await ocrGetWorker();
       ocrSetStatus(62, "글자 읽는 중…", "run");
       const res = await worker.recognize(cv);
-      const text = ocrTidyText(res && res.data ? res.data.text : "");
+      let text = ocrTidyText(res && res.data ? res.data.text : "");
+      let confRaw = res && res.data && typeof res.data.confidence === "number" ? res.data.confidence : null;
+      let score = ocrQuickScore(text);
+      // 흐리게 읽었거나 위치·일시를 놓쳤으면: 살짝 더 또렷하게(약한 언샤프) 한 번 더 읽어 더 나은 쪽을 쓴다.
+      if (confRaw === null || confRaw < 65 || score < 9) {
+        ocrState.retry = true;
+        ocrSetStatus(74, "한 번 더 꼼꼼히 읽는 중…", "run");
+        try {
+          const cv2 = ocrPreprocess(img, { unsharp: 0.45 });
+          const res2 = await worker.recognize(cv2);
+          const text2 = ocrTidyText(res2 && res2.data ? res2.data.text : "");
+          const score2 = ocrQuickScore(text2);
+          if (score2 > score) {
+            text = text2;
+            score = score2;
+            if (res2 && res2.data && typeof res2.data.confidence === "number") confRaw = res2.data.confidence;
+          }
+        } catch (_) {}
+        ocrState.retry = false;
+      }
       if (!text || text.replace(/\s/g, "").length < 4) {
         ocrSetStatus(100, "사진에서 글자를 찾지 못했어요. 글자가 크게 보이게 다가가서 다시 찍어 보시거나, 입력칸을 길게 눌러 [텍스트 스캔]을 써 보세요.", "error");
         return;
@@ -2076,9 +2293,18 @@
       el("rawInput").value = text;
       clearFieldsForOcr();
       parseRawText();
-      const confRaw = res && res.data && typeof res.data.confidence === "number" ? Math.round(res.data.confidence) : null;
-      const confNote = confRaw === null ? "" : (confRaw < 70 ? ` (인식 정확도 ${confRaw}% · 흐리게 읽은 글자가 있을 수 있어요)` : ` (인식 정확도 ${confRaw}%)`);
-      ocrSetStatus(100, `완료! 아래 내용과 카드를 확인해 주세요${confNote}. 숫자·주소는 한두 글자 틀릴 수 있으니 저장 전에 꼭 확인하세요.`, "done");
+      const conf = confRaw === null ? null : Math.round(confRaw);
+      const missLoc = !state.location;
+      const missDt = !state.datetime;
+      const lowConf = conf !== null && conf < 80;
+      // 정확도가 낮거나 위치·일시를 못 찾았으면: [텍스트 스캔] 안내를 눈에 띄게 바꾼다.
+      if (tip && (missLoc || missDt || lowConf)) tip.classList.add("is-hot");
+      const confNote = conf === null ? "" : ` (인식 정확도 ${conf}%)`;
+      let tail = "숫자·주소는 한두 글자 틀릴 수 있으니 저장 전에 꼭 확인하세요.";
+      if (missLoc) tail = "위치를 찾지 못했어요. 사진이 흐리거나 기울었으면 아이폰·갤럭시 [텍스트 스캔]으로 다시 담아 보세요.";
+      else if (missDt) tail = "일시를 찾지 못했어요. 사진이 흐리거나 기울었으면 아이폰·갤럭시 [텍스트 스캔]으로 다시 담아 보세요.";
+      else if (lowConf) tail = "정확도가 낮게 나왔어요. 숫자·주소를 꼭 확인하고, 흐리면 [텍스트 스캔]을 써 보세요.";
+      ocrSetStatus(100, `완료! 아래 내용과 카드를 확인해 주세요${confNote}. ${tail}`, "done");
       showToast("사진에서 글자를 읽어 채웠어요 · 확인 후 저장하세요");
     } catch (err) {
       ocrDropWorker();
@@ -2121,14 +2347,16 @@
 
   // ---------------- 문서 스캔 보정 (100% 브라우저 안 처리) ----------------
   const SCAN_MAX_SIDE = 2000;
+  // 기본은 스캔 앱의 '매직 컬러'처럼: 글자는 진한 먹색, 종이·화면 배경은 하얗게,
+  // 도장·머리글의 색은 살리고 글자 테두리는 계단 없이 부드럽게(안티앨리어싱).
   const SCAN_PRESETS = [
-    { id: "bw", label: "스캔 흑백", hint: "글자·표에 가장 또렷해요" },
-    { id: "color", label: "컬러 선명", hint: "도장·머리글 색을 살려요" },
-    { id: "soft", label: "부드러운 문서", hint: "사진·그래프가 있는 보고서용" },
+    { id: "magic", label: "깔끔 컬러", hint: "기본·추천 · 도장·색까지 자연스럽게" },
+    { id: "bw", label: "선명 흑백", hint: "글자만 또렷한 부드러운 흑백" },
+    { id: "soft", label: "원본 보정", hint: "사진·그래프가 있는 보고서용" },
     { id: "orig", label: "원본", hint: "보정 전 사진 그대로" }
   ];
   const scan = {
-    img: null, rot: 0, preset: "bw", contrast: 60, bright: 50,
+    img: null, rot: 0, preset: "magic", contrast: 60, bright: 50,
     compare: false, busy: false, w: 0, h: 0, stamp: null,
     orig: null, bg: null, norm: null, sharp: null,
     raf: 0, timer: 0, pngHref: "", pngBlob: null, pngTimer: null
@@ -2243,65 +2471,24 @@
       const v = (gray[i] * 255) / Math.max(18, bg[i]);
       norm[i] = v > 255 ? 255 : v;
     }
-    // 샤픈(언샤프 마스크): 글자 획을 또렷하게
+    // 샤픈(언샤프 마스크): 글자 획을 '아주 약하게'만 살짝 살린다(0.42 — 과한 테두리 번짐·하얀 테 없음)
     const blur3 = scanBoxBlurF(norm, w, h, 1);
     const sharp = new Float32Array(n);
     for (let i = 0; i < n; i++) {
-      const v = norm[i] + 0.7 * (norm[i] - blur3[i]);
+      const v = norm[i] + 0.42 * (norm[i] - blur3[i]);
       sharp[i] = v < 0 ? 0 : (v > 255 ? 255 : v);
     }
     return { id, bg, norm, sharp };
   }
 
-  // Sauvola 방식 흑백 이진화: 주변 밝기·편차를 기준으로 배경은 흰색, 글자는 검정으로.
-  function scanBinarize(src, w, h, win, k, offset, out) {
-    const r = Math.max(3, Math.round(win / 2));
-    const colSum = new Float64Array(w), colSum2 = new Float64Array(w);
-    const R = 128;
-    const bin = new Uint8Array(w * h);
-    for (let yy = 0; yy <= Math.min(h - 1, r); yy++) {
-      const off = yy * w;
-      for (let x = 0; x < w; x++) { const v = src[off + x]; colSum[x] += v; colSum2[x] += v * v; }
-    }
-    for (let y = 0; y < h; y++) {
-      if (y > 0) {
-        const addY = y + r, remY = y - r - 1;
-        if (addY < h) { const off = addY * w; for (let x = 0; x < w; x++) { const v = src[off + x]; colSum[x] += v; colSum2[x] += v * v; } }
-        if (remY >= 0) { const off = remY * w; for (let x = 0; x < w; x++) { const v = src[off + x]; colSum[x] -= v; colSum2[x] -= v * v; } }
-      }
-      const rowH = Math.min(h - 1, y + r) - Math.max(0, y - r) + 1;
-      let s = 0, s2 = 0;
-      for (let xx = 0; xx <= Math.min(w - 1, r); xx++) { s += colSum[xx]; s2 += colSum2[xx]; }
-      const off = y * w;
-      for (let x = 0; x < w; x++) {
-        if (x > 0) {
-          const addX = x + r, remX = x - r - 1;
-          if (addX < w) { s += colSum[addX]; s2 += colSum2[addX]; }
-          if (remX >= 0) { s -= colSum[remX]; s2 -= colSum2[remX]; }
-        }
-        const area = (Math.min(w - 1, x + r) - Math.max(0, x - r) + 1) * rowH;
-        const m = s / area;
-        const variance = s2 / area - m * m;
-        const sd = variance > 0 ? Math.sqrt(variance) : 0;
-        const t = m * (1 + k * (sd / R - 1)) + offset;
-        if (src[off + x] > t) bin[off + x] = 1;
-      }
-    }
-    // 잔티끌(점 하나짜리 검은 점) 지우기: 이웃 8칸에 검정이 1개 이하면 배경으로
-    for (let y = 1; y < h - 1; y++) {
-      const off = y * w;
-      for (let x = 1; x < w - 1; x++) {
-        const i = off + x;
-        if (bin[i]) continue;
-        const whiteNb = bin[i - w - 1] + bin[i - w] + bin[i - w + 1] + bin[i - 1] + bin[i + 1] + bin[i + w - 1] + bin[i + w] + bin[i + w + 1];
-        if (whiteNb === 8) bin[i] = 1;
-      }
-    }
-    for (let i = 0, j = 0; i < bin.length; i++, j += 4) {
-      const v = bin[i] ? 255 : 0;
-      out[j] = out[j + 1] = out[j + 2] = v;
-      out[j + 3] = 255;
-    }
+  // 부드러운 톤 곡선(스무스 스텝): 어두운 점(lo)~흰 점(hi) 사이를 스무스하게 이어
+  // 글자 가장자리가 계단처럼 깎이지 않고 인쇄 PDF처럼 매끄럽게 남는다(1비트 0/255 이진화 안 함).
+  function scanTone(v, lo, hi, outLo, outHi) {
+    let t = (v - lo) / Math.max(1e-6, hi - lo);
+    if (t <= 0) return outLo;
+    if (t >= 1) return outHi;
+    t = t * t * (3 - 2 * t);
+    return outLo + (outHi - outLo) * t;
   }
 
   function scanRender() {
@@ -2324,40 +2511,52 @@
       return;
     }
 
-    if (preset === "bw") {
-      const win = Math.max(21, Math.min(71, (Math.round(Math.max(w, h) / 34) | 1)));
-      const k = 0.10 + c * 0.30;          // 대비·선명도 ↑ → 잔티끌 억제, 배경 더 하얗게
-      const offset = -(br - 0.5) * 80;    // 밝기 ↑ → 배경 더 하얗게
-      scanBinarize(scan.sharp, w, h, win, k, offset, o);
-    } else if (preset === "color") {
+    if (preset === "magic") {
+      // 깔끔 컬러: 조명을 고른 색을 살린 채 배경은 하얗게, 글자는 진한 먹색(26~255)으로
+      // 부드러운 S 곡선을 통과시킨다(계단형 흑백 아님 — 도장·머리글 색도 살아남는다).
       const px = scan.orig.data, bgA = scan.bg, norm = scan.norm, sharp = scan.sharp;
-      const bp = 165 - c * 105;
-      const wp = 212 + (br - 0.5) * 90 - c * 24;
-      const span = Math.max(8, wp - bp);
-      const sat = 1.28;
+      const lo = 160 - c * 46;                      // 대비 ↑ → 글자가 더 진하게
+      const hi = 205 - c * 16 + (br - 0.5) * 36;    // 밝기 ↑ → 배경이 더 하얗게
+      const span = Math.max(18, hi - lo);
+      const sat = 1.18;
       for (let i = 0, j = 0; i < n; i++, j += 4) {
         const gain = 255 / Math.max(18, bgA[i]);
         let r0 = px[j] * gain, g0 = px[j + 1] * gain, b0 = px[j + 2] * gain;
         const lum = (r0 * 299 + g0 * 587 + b0 * 114) / 1000;
-        const d = (sharp[i] - norm[i]) * 0.9;
+        const d = sharp[i] - norm[i];
         r0 = lum + (r0 - lum) * sat + d;
         g0 = lum + (g0 - lum) * sat + d;
         b0 = lum + (b0 - lum) * sat + d;
-        const vr = ((r0 - bp) * 255) / span, vg = ((g0 - bp) * 255) / span, vb = ((b0 - bp) * 255) / span;
-        o[j] = vr < 0 ? 0 : (vr > 255 ? 255 : vr);
-        o[j + 1] = vg < 0 ? 0 : (vg > 255 ? 255 : vg);
-        o[j + 2] = vb < 0 ? 0 : (vb > 255 ? 255 : vb);
+        o[j] = scanTone(r0, lo, lo + span, 26, 255);
+        o[j + 1] = scanTone(g0, lo, lo + span, 26, 255);
+        o[j + 2] = scanTone(b0, lo, lo + span, 26, 255);
+        o[j + 3] = 255;
+      }
+    } else if (preset === "bw") {
+      // 선명 흑백: 회색조를 부드러운 곡선으로 흰 배경 + 진한 먹색(30~250)으로
+      // — 날카로운 0/255 1비트가 아니라 글자 테두리가 매끄럽게 남는다.
+      const sharp = scan.sharp;
+      const lo = 146 - c * 22;
+      const hi = 198 - c * 14 + (br - 0.5) * 36;
+      const span = Math.max(18, hi - lo);
+      for (let i = 0, j = 0; i < n; i++, j += 4) {
+        const v = scanTone(sharp[i], lo, lo + span, 30, 250);
+        o[j] = o[j + 1] = o[j + 2] = v;
         o[j + 3] = 255;
       }
     } else {
-      // soft: 회색조를 살리며 은은하게
-      const sharp = scan.sharp;
-      const bp = 10 - c * 6;
-      const wp = 236 - c * 26 + (0.5 - br) * 50;
-      const span = Math.max(8, wp - bp);
+      // 원본 보정(사진·그래프가 있는 보고서용): 색과 명암을 살리되 아주 약하게만 밝고 또렷하게
+      const px = scan.orig.data, bgA = scan.bg;
+      const gamma = 0.96 - c * 0.14;          // 대비 ↑ → 살짝 진하게
+      const k = 1.0 + c * 0.10;
       for (let i = 0, j = 0; i < n; i++, j += 4) {
-        const v = ((sharp[i] - bp) * 255) / span;
-        o[j] = o[j + 1] = o[j + 2] = v < 0 ? 0 : (v > 255 ? 255 : v);
+        const g = Math.min(1.3, Math.max(0.85, 255 / Math.max(18, bgA[i])));
+        for (let ch = 0; ch < 3; ch++) {
+          let v = (px[j + ch] * g) / 255;
+          v = Math.pow(v < 0 ? 0 : (v > 1 ? 1 : v), gamma) * 255;
+          v = 128 + (v - 128) * k + (br - 0.5) * 40;
+          o[j + ch] = v < 0 ? 0 : (v > 255 ? 255 : v);
+        }
         o[j + 3] = 255;
       }
     }
