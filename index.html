@@ -6,6 +6,8 @@
 <title>재난상황보고 브리핑 카드 생성기</title>
 <meta name="description" content="재난문자·상황전파메신저 내용을 붙여넣어 재난상황보고 브리핑 카드(PNG)와 보고 텍스트를 만드는 도구">
 <meta name="theme-color" content="#111827">
+<!-- 사진·글자는 이 브라우저 밖으로 나가지 않는다: 네트워크 전송은 jsDelivr(OCR 엔진 내려받기) 한 곳만 허용 -->
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://cdn.jsdelivr.net; form-action 'none'; base-uri 'none'">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -293,6 +295,48 @@
     font-size: 12.5px;
     line-height: 1.5;
   }
+  /* 사진 → 글자 (on-device OCR) */
+  .ocr-btns { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 8px; }
+  .ocr-btn {
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    padding-left: 10px;
+    padding-right: 10px;
+    white-space: nowrap;
+    -webkit-user-select: none;
+    user-select: none;
+    transition: transform 120ms ease-out, opacity 120ms ease-out;
+  }
+  .ocr-btn:active { transform: scale(.97); }
+  .ocr-btn .glyph { width: 19px; height: 19px; flex-shrink: 0; }
+  .ocr-btn-sub { min-height: 52px; border-radius: 14px; font-size: 14px; font-weight: 700; }
+  .ocr-btn:focus-within { outline: 2px solid var(--key); outline-offset: 2px; }
+  .ocr-btn.is-busy { opacity: .5; pointer-events: none; }
+  .ocr-file { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; font-size: 0; }
+  @media (max-width: 359px) {
+    .ocr-btn { font-size: 13.5px; }
+    .ocr-btn .glyph { width: 16px; height: 16px; }
+  }
+  .ocr-privacy {
+    display: flex;
+    align-items: flex-start;
+    gap: 5px;
+    margin: 8px 2px 10px;
+    color: var(--quiet);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .ocr-privacy .glyph { width: 14px; height: 14px; flex-shrink: 0; margin-top: 2px; }
+  .ocr-status { margin-top: 9px; padding: 10px 12px; border-radius: 12px; background: var(--fill); }
+  .ocr-bar { height: 6px; border-radius: 999px; background: rgb(127 127 127 / .22); overflow: hidden; }
+  .ocr-bar-fill { height: 100%; width: 0%; border-radius: 999px; background: var(--key); transition: width 180ms ease-out; }
+  .ocr-status[data-state="done"] .ocr-bar-fill { background: var(--green); }
+  .ocr-status[data-state="error"] .ocr-bar-fill { background: var(--amber); }
+  .ocr-status-text { margin-top: 7px; font-size: 12.5px; line-height: 1.45; color: var(--text); }
+  .ocr-status[data-state="done"] .ocr-status-text { color: var(--green); }
+  .ocr-status[data-state="error"] .ocr-status-text { color: var(--amber); }
+
   .row-2 { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
   .parser-actions { display: flex; gap: 8px; margin-top: 8px; }
   .parser-msg { font-size: 12.5px; color: var(--green); margin-top: 6px; min-height: 17px; line-height: 1.4; }
@@ -414,6 +458,25 @@
           재난문자 붙여넣기
         </h2>
         <span class="hint">일시·장소·유형 자동 분리</span>
+      </div>
+      <div class="ocr-btns" id="ocrBlock">
+        <label class="btn-primary ocr-btn" for="ocrCameraInput">
+          <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M4.5 7.5h3l1.4-2h6.2l1.4 2h3A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18V9a1.5 1.5 0 0 1 1.5-1.5z"/><circle cx="12" cy="13.5" r="3.6"/></svg>
+          <span>사진 찍어서 읽기</span>
+          <input class="ocr-file" type="file" id="ocrCameraInput" accept="image/*" capture="environment" aria-label="카메라로 사진 찍어 글자 읽기">
+        </label>
+        <label class="btn-secondary ocr-btn ocr-btn-sub" for="ocrAlbumInput">
+          <span>앨범에서 고르기</span>
+          <input class="ocr-file" type="file" id="ocrAlbumInput" accept="image/*" aria-label="앨범에서 사진 골라 글자 읽기">
+        </label>
+      </div>
+      <p class="ocr-privacy">
+        <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.2 2.9 7.6 7 9 4.1-1.4 7-4.8 7-9V6l-7-3z"/><path d="m9 12 2.1 2.1L15 10"/></svg>
+        <span>사진은 폰 안에서만 글자를 읽고 어디에도 전송되지 않아요. 첫 1회는 인식 데이터(약 6MB)를 받아 잠시 걸릴 수 있어요.</span>
+      </p>
+      <div class="ocr-status" id="ocrStatus" data-state="run" hidden role="status" aria-live="polite">
+        <div class="ocr-bar"><div class="ocr-bar-fill" id="ocrBarFill"></div></div>
+        <div class="ocr-status-text" id="ocrStatusText"></div>
       </div>
       <textarea id="rawInput" placeholder="받은 문자나 상황전파메신저 내용을 그대로 붙여넣으세요.&#10;예) ▪ 신고일시 : 01-01 18:53&#10;▪ 발생장소 : 관촉동 367&#10;▪ 신고상황 : 비닐하우스화재 신고"></textarea>
       <p class="scan-tip">「칸을 길게 눌러 아이폰·갤럭시 [텍스트 스캔]으로 PC 모니터를 비추면 타이핑 없이 바로 채워져요」</p>
@@ -1464,7 +1527,11 @@
     if (isAuto) {
       let summaryLine = "";
       const lines = raw.split("\n");
-      const startIdx = lines.findIndex(l => /^상황\s*개요/.test(l));
+      let startIdx = lines.findIndex(l => /^상황\s*개요/.test(l));
+      if (startIdx < 0) {
+        // 사진(OCR)에서 '상황개요' 머리글이 빠졌을 때: 자동상황전파 본문 줄부터 읽는다
+        startIdx = lines.findIndex(l => /자동\s*상황\s*전파\s*(입니다|입니디|니다|이니|입)/.test(l)) - 1;
+      }
       const fromIdx = startIdx >= 0 ? startIdx + 1 : 0;
       for (let i = fromIdx; i < lines.length; i++) {
         const ln = lines[i].trim();
@@ -1479,7 +1546,8 @@
       if (!summaryLine && titleStr) {
         summaryLine = titleStr.replace(/^(?:최종|[1-9]\s*보)\s*/, "").replace(/\s*자동\s*상황\s*전파\s*/g, " ");
       }
-      const provider = (raw.match(PROVIDERS) || [])[1] || "";
+      const provLine = (raw.match(/[^\n]*(?:제공받은|제공하는|제공한)[^\n]*/) || [""])[0];
+      const provider = (provLine.match(PROVIDERS) || [])[1] || (raw.match(PROVIDERS) || [])[1] || "";
       const clean = cleanAutoSummary(summaryLine);
       if (clean) {
         situation = clean + (provider ? ` (${provider} 제공)` : "");
@@ -1604,6 +1672,278 @@
     showToast("새 보고 양식으로 비웠어요");
   }
 
+  // ---------------- 사진 → 글자 (on-device OCR · tesseract.js) ----------------
+  // 사진과 읽은 글자는 이 브라우저 안에서만 처리한다. tesseract.js 스크립트는
+  // 사진 버튼을 실제로 눌렀을 때만 불러오고(첫 화면 로딩은 0요청), 사진은 어디로도 보내지 않는다.
+  const OCR_SCRIPT_URL = "https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js";
+  const OCR_LANG = "kor";
+  const OCR_MAX_SIDE = 1800;
+  const ocrState = { scriptPromise: null, worker: null, workerPromise: null, busy: false };
+
+  function ocrSetStatus(pct, text, phase) {
+    const box = el("ocrStatus");
+    if (!box) return;
+    box.hidden = false;
+    box.dataset.state = phase || "run";
+    el("ocrBarFill").style.width = Math.max(0, Math.min(100, Number(pct) || 0)).toFixed(1) + "%";
+    el("ocrStatusText").textContent = text;
+  }
+
+  function ocrSetBusy(busy) {
+    ocrState.busy = busy;
+    const block = el("ocrBlock");
+    if (block) {
+      block.classList.toggle("is-busy", busy);
+      block.setAttribute("aria-busy", busy ? "true" : "false");
+    }
+    ["ocrCameraInput", "ocrAlbumInput"].forEach(id => {
+      const inp = el(id);
+      if (inp) inp.disabled = busy;
+    });
+  }
+
+  function ocrLoadScript() {
+    if (window.Tesseract) return Promise.resolve(window.Tesseract);
+    if (ocrState.scriptPromise) return ocrState.scriptPromise;
+    ocrState.scriptPromise = new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = OCR_SCRIPT_URL;
+      s.async = true;
+      s.onload = () => {
+        if (window.Tesseract) { resolve(window.Tesseract); return; }
+        ocrState.scriptPromise = null;
+        reject(new Error("tesseract-missing"));
+      };
+      s.onerror = () => {
+        ocrState.scriptPromise = null;
+        try { s.remove(); } catch (_) {}
+        reject(new Error("script-load-failed"));
+      };
+      document.head.appendChild(s);
+    });
+    return ocrState.scriptPromise;
+  }
+
+  function ocrLogger(m) {
+    if (!m || !m.status) return;
+    const p = typeof m.progress === "number" ? Math.max(0, Math.min(1, m.progress)) : 0;
+    const pc = Math.round(p * 100);
+    switch (m.status) {
+      case "loading tesseract core":
+        ocrSetStatus(4 + p * 18, p >= 1 ? "인식 엔진 준비 완료" : `인식 엔진 불러오는 중… ${pc}%`);
+        break;
+      case "initializing tesseract":
+        ocrSetStatus(22 + p * 3, "인식 엔진 준비 중…");
+        break;
+      case "loading language traineddata":
+        ocrSetStatus(25 + p * 33, p >= 1 ? "한국어 인식 데이터 준비 완료" : `한국어 인식 데이터 준비 중… ${pc}%`);
+        break;
+      case "initializing api":
+        ocrSetStatus(58 + p * 4, "글자 읽을 준비 중…");
+        break;
+      case "recognizing text":
+        ocrSetStatus(62 + p * 38, p >= 1 ? "글자 정리하는 중…" : `글자 읽는 중… ${pc}%`);
+        break;
+      default:
+        break;
+    }
+  }
+
+  function ocrGetWorker() {
+    if (ocrState.worker) return Promise.resolve(ocrState.worker);
+    if (ocrState.workerPromise) return ocrState.workerPromise;
+    ocrState.workerPromise = ocrLoadScript()
+      .then(T => T.createWorker(OCR_LANG, 1, {
+        logger: ocrLogger,
+        errorHandler: err => { console.warn("OCR worker:", err && err.message ? err.message : err); }
+      }).then(w => w.setParameters({ tessedit_pageseg_mode: "4" }).then(() => w)))
+      .then(w => { ocrState.worker = w; return w; })
+      .catch(err => { ocrState.workerPromise = null; throw err; });
+    return ocrState.workerPromise;
+  }
+
+  function ocrDropWorker() {
+    const w = ocrState.worker;
+    ocrState.worker = null;
+    ocrState.workerPromise = null;
+    if (w && typeof w.terminate === "function") { try { w.terminate(); } catch (_) {} }
+  }
+
+  function ocrLoadImage(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => { try { URL.revokeObjectURL(url); } catch (_) {} resolve(img); };
+      img.onerror = () => { try { URL.revokeObjectURL(url); } catch (_) {} reject(new Error("image-load-failed")); };
+      img.src = url;
+    });
+  }
+
+  // Sauvola 적응 이진화: 주변 밝기를 기준으로 글자를 진하게/배경을 하얗게.
+  // 모니터 반사·주름(무아레)이 있어도 글자 획만 남아 한국어 인식률이 크게 올라간다.
+  // 창(win) 계산은 미끄러지는 합만 써서 메모리를 적게 쓴다(휴대폰 메모리 보호).
+  function ocrSauvola(gray, w, h, win, k) {
+    const r = Math.max(3, Math.round(win / 2));
+    const colSum = new Float64Array(w);
+    const colSum2 = new Float64Array(w);
+    const out = new Uint8Array(w * h);
+    const R = 128;
+    const rEnd0 = Math.min(h - 1, r);
+    for (let yy = 0; yy <= rEnd0; yy++) {
+      const off = yy * w;
+      for (let x = 0; x < w; x++) { const v = gray[off + x]; colSum[x] += v; colSum2[x] += v * v; }
+    }
+    let white = 0;
+    for (let y = 0; y < h; y++) {
+      if (y > 0) {
+        const addY = y + r, remY = y - r - 1;
+        if (addY < h) {
+          const off = addY * w;
+          for (let x = 0; x < w; x++) { const v = gray[off + x]; colSum[x] += v; colSum2[x] += v * v; }
+        }
+        if (remY >= 0) {
+          const off = remY * w;
+          for (let x = 0; x < w; x++) { const v = gray[off + x]; colSum[x] -= v; colSum2[x] -= v * v; }
+        }
+      }
+      const rowH = Math.min(h - 1, y + r) - Math.max(0, y - r) + 1;
+      let s = 0, s2 = 0;
+      for (let xx = 0; xx <= Math.min(w - 1, r); xx++) { s += colSum[xx]; s2 += colSum2[xx]; }
+      const off = y * w;
+      for (let x = 0; x < w; x++) {
+        if (x > 0) {
+          const addX = x + r, remX = x - r - 1;
+          if (addX < w) { s += colSum[addX]; s2 += colSum2[addX]; }
+          if (remX >= 0) { s -= colSum[remX]; s2 -= colSum2[remX]; }
+        }
+        const area = (Math.min(w - 1, x + r) - Math.max(0, x - r) + 1) * rowH;
+        const m = s / area;
+        const variance = s2 / area - m * m;
+        const sd = variance > 0 ? Math.sqrt(variance) : 0;
+        const t = m * (1 + k * (sd / R - 1));
+        if (gray[off + x] > t) { out[off + x] = 255; white++; }
+      }
+    }
+    // 어두운 화면(다크 모드)을 촬영한 경우: 흰 글씨→검은 글씨로 뒤집어 준다.
+    if (white < w * h * 0.4) {
+      for (let i = 0; i < out.length; i++) out[i] = 255 - out[i];
+    }
+    return out;
+  }
+
+  // 사진 → OCR용 캔버스: 1800px 이하로 줄이고 → 흑백 → 명암을 지역별로 정리(이진화)
+  function ocrPreprocess(img) {
+    const w0 = img.naturalWidth || img.width;
+    const h0 = img.naturalHeight || img.height;
+    if (!w0 || !h0) throw new Error("empty-image");
+    const scale = Math.min(1, OCR_MAX_SIDE / Math.max(w0, h0));
+    const w = Math.max(1, Math.round(w0 * scale));
+    const h = Math.max(1, Math.round(h0 * scale));
+    const cv = document.createElement("canvas");
+    cv.width = w;
+    cv.height = h;
+    const ctx = cv.getContext("2d", { willReadFrequently: true });
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(0, 0, w, h);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, 0, 0, w, h);
+    const imageData = ctx.getImageData(0, 0, w, h);
+    const px = imageData.data;
+    const n = w * h;
+    const gray = new Float32Array(n);
+    for (let i = 0, j = 0; i < n; i++, j += 4) {
+      gray[i] = (px[j] * 299 + px[j + 1] * 587 + px[j + 2] * 114) / 1000;
+    }
+    const win = Math.max(15, Math.min(61, Math.round(Math.max(w, h) / 44) | 1));
+    const bw = ocrSauvola(gray, w, h, win, 0.2);
+    for (let i = 0, j = 0; i < n; i++, j += 4) {
+      px[j] = px[j + 1] = px[j + 2] = bw[i];
+      px[j + 3] = 255;
+    }
+    ctx.putImageData(imageData, 0, 0);
+    return cv;
+  }
+
+  // OCR이 자주 틀리는 낱말을 바로잡는다 (재난문자에서 반복되는 말만).
+  function ocrFixTerms(s) {
+    return s
+      .replace(/자[통동][\s]*상[\s]*황[\s]*[전천처][\s]*파/g, "자동상황전파")
+      .replace(/(산불|화재|교통사고)[\s]*발[\s]*[생샘셍새]/g, "$1발생")
+      .replace(/행[\s]*[정점짐][\s]*안[\s]*전[\s]*부/g, "행정안전부")
+      .replace(/산[\s]*[림렴][\s]*청/g, "산림청");
+  }
+
+  function ocrTidyText(t) {
+    const LABEL = "(?:발신|발생|신고|사고|접수)\\s*(?:일\\s*시|일\\s*자|장\\s*소|위\\s*치)\\s*[:：]|제\\s*목\\s*[:：]|수\\s*신\\s*[:：]|시\\s*행\\s*[:：]|상\\s*황\\s*개\\s*요|조\\s*치\\s*[사내항용]*\\s*[:：]";
+    const junk = new RegExp("^[^가-힣A-Za-z0-9]{0,6}\\s*(?=" + LABEL + ")");
+    let s = String(t || "").replace(/\r/g, "");
+    s = s.split("\n").map(line =>
+      line.replace(/^[ \t\u00a0]+|[ \t\u00a0]+$/g, "").replace(junk, "")
+    ).join("\n");
+    s = ocrFixTerms(s);
+    return s.replace(/\n{3,}/g, "\n\n").replace(/[ \t\u00a0]{2,}/g, " ").trim();
+  }
+
+  // 사진으로 새 보고를 시작할 때는, 화면에 떠 있는 예시 값이 결과에 섞이지 않게 비운 뒤 채운다.
+  function clearFieldsForOcr() {
+    state.datetime = "";
+    state.headline = "";
+    state.location = "";
+    state.situation = "";
+    state.action = "";
+    state.source = "";
+    state.footNote = "";
+    state.actionTouched = false;
+  }
+
+  async function ocrRunOnFile(file) {
+    if (ocrState.busy || !file) return;
+    ocrSetBusy(true);
+    ocrSetStatus(2, "사진 준비 중…", "run");
+    try {
+      const img = await ocrLoadImage(file);
+      const cv = ocrPreprocess(img);
+      ocrSetStatus(4, "인식 엔진 불러오는 중…", "run");
+      const worker = await ocrGetWorker();
+      ocrSetStatus(62, "글자 읽는 중…", "run");
+      const res = await worker.recognize(cv);
+      const text = ocrTidyText(res && res.data ? res.data.text : "");
+      if (!text || text.replace(/\s/g, "").length < 4) {
+        ocrSetStatus(100, "사진에서 글자를 찾지 못했어요. 글자가 크게 보이게 다가가서 다시 찍어 보시거나, 입력칸을 길게 눌러 [텍스트 스캔]을 써 보세요.", "error");
+        return;
+      }
+      el("rawInput").value = text;
+      clearFieldsForOcr();
+      parseRawText();
+      const confRaw = res && res.data && typeof res.data.confidence === "number" ? Math.round(res.data.confidence) : null;
+      const confNote = confRaw === null ? "" : (confRaw < 70 ? ` (인식 정확도 ${confRaw}% · 흐리게 읽은 글자가 있을 수 있어요)` : ` (인식 정확도 ${confRaw}%)`);
+      ocrSetStatus(100, `완료! 아래 내용과 카드를 확인해 주세요${confNote}. 숫자·주소는 한두 글자 틀릴 수 있으니 저장 전에 꼭 확인하세요.`, "done");
+      showToast("사진에서 글자를 읽어 채웠어요 · 확인 후 저장하세요");
+    } catch (err) {
+      ocrDropWorker();
+      const offline = typeof navigator.onLine === "boolean" && !navigator.onLine;
+      if (offline) {
+        ocrSetStatus(100, "인터넷이 연결되어 있지 않아 처음 받는 인식 데이터를 내려받지 못했어요. 와이파이나 데이터를 켠 뒤 다시 눌러 주세요. 급하면 입력칸을 길게 눌러 [텍스트 스캔]을 써 보세요.", "error");
+      } else {
+        ocrSetStatus(100, "사진을 읽지 못했어요. 잠시 뒤 다시 눌러 보시고, 계속 안 되면 입력칸을 길게 눌러 [텍스트 스캔]을 써 보세요.", "error");
+      }
+    } finally {
+      ocrSetBusy(false);
+      ["ocrCameraInput", "ocrAlbumInput"].forEach(id => {
+        const inp = el(id);
+        if (inp) { try { inp.value = ""; } catch (_) {} }
+      });
+    }
+  }
+
+  function ocrOnPick(e) {
+    const input = e.target;
+    const file = input.files && input.files[0];
+    if (!file) return;
+    ocrRunOnFile(file);
+  }
+
   // ---------------- Events ----------------
   el("datetime").addEventListener("input", e => { state.datetime = e.target.value; updateAll(); });
   el("headline").addEventListener("input", e => { state.headline = e.target.value; updateAll(); });
@@ -1638,6 +1978,8 @@
   });
   el("btnPng").addEventListener("click", onPngTap);
   el("btnPngMobile").addEventListener("click", onPngTap);
+  el("ocrCameraInput").addEventListener("change", ocrOnPick);
+  el("ocrAlbumInput").addEventListener("change", ocrOnPick);
 
   // ---------------- Init ----------------
   renderActionPresets();
