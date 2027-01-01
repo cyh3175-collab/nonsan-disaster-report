@@ -1,0 +1,1650 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>재난상황보고 브리핑 카드 생성기</title>
+<meta name="description" content="재난문자·상황전파메신저 내용을 붙여넣어 재난상황보고 브리핑 카드(PNG)와 보고 텍스트를 만드는 도구">
+<meta name="theme-color" content="#111827">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="재난상황보고">
+<meta name="application-name" content="재난상황보고">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111827'/%3E%3Crect width='64' height='8' fill='%23DC2626'/%3E%3Crect x='12' y='18' width='40' height='34' rx='7' fill='%23FFFFFF'/%3E%3Crect x='18' y='26' width='20' height='4' rx='2' fill='%23DC2626'/%3E%3Crect x='18' y='34' width='28' height='4' rx='2' fill='%23111827'/%3E%3Crect x='18' y='42' width='16' height='4' rx='2' fill='%236B7280'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<style>
+  :root {
+    --ground: #F6F7F9;
+    --card: #FFFFFF;
+    --fill: #F3F4F6;
+    --text: #111214;
+    --quiet: #6B7078;
+    --faint: #9AA0A8;
+    --key: #111214;
+    --on-key: #FFFFFF;
+    --green: #047857;
+    --amber: #B45309;
+    --red: #DC2626;
+    --radius-card: 20px;
+    --radius-inner: 12px;
+    --shadow-float: 0 8px 28px rgb(0 0 0 / .14);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #101114;
+      --card: #1B1D22;
+      --fill: rgb(255 255 255 / .07);
+      --text: #F4F5F7;
+      --quiet: #B6BAC4;
+      --faint: #7E8490;
+      --key: #F4F5F7;
+      --on-key: #111214;
+      --green: #34D399;
+      --amber: #FBBF24;
+      --red: #F87171;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--ground);
+    color: var(--text);
+    font-family: Pretendard, system-ui, -apple-system, sans-serif;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+    padding: max(12px, env(safe-area-inset-top)) 14px calc(96px + env(safe-area-inset-bottom));
+    -webkit-text-size-adjust: 100%;
+  }
+
+  .wrap {
+    max-width: 1040px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  @media (min-width: 900px) {
+    .wrap {
+      grid-template-columns: minmax(0, 500px) minmax(0, 1fr);
+      align-items: start;
+      gap: 16px;
+    }
+    .preview-col { position: sticky; top: 16px; }
+    body { padding-bottom: max(28px, env(safe-area-inset-bottom)); }
+  }
+  .col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+  .card {
+    background: var(--card);
+    border-radius: var(--radius-card);
+    padding: 16px;
+    min-width: 0;
+  }
+  .card-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .hint { font-size: 12px; color: var(--quiet); }
+
+  .glyph {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* Buttons */
+  button, a.btn-primary {
+    appearance: none;
+    -webkit-appearance: none;
+    border: 0;
+    font: inherit;
+    cursor: pointer;
+    text-decoration: none;
+    transition: transform 120ms ease-out, opacity 120ms ease-out, background 150ms ease-out;
+  }
+  button { color: inherit; background: var(--fill); }
+  button:active, a.btn-primary:active { transform: scale(.97); }
+  button:focus-visible, a.btn-primary:focus-visible { outline: 2px solid var(--key); outline-offset: 2px; }
+
+  .btn-ghost {
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: var(--radius-inner);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--quiet);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: transparent;
+  }
+  .btn-primary {
+    min-height: 52px;
+    padding: 0 18px;
+    border-radius: 14px;
+    background: var(--key);
+    color: var(--on-key);
+    font-size: 15.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    text-align: center;
+  }
+  .btn-primary svg { width: 20px; height: 20px; }
+  .btn-secondary {
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 12px;
+    background: var(--fill);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn-danger-soft { color: var(--red); }
+
+  /* Preview card */
+  .pv-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+    padding-left: 2px;
+  }
+  .pv-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .canvas-holder {
+    width: 100%;
+    line-height: 0;
+  }
+  #cardCanvas {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 14px;
+    background: #EEF1F5;
+  }
+  #btnPng { margin-top: 12px; }
+  .pv-sub-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .text-panel {
+    margin-top: 10px;
+    background: var(--fill);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .preview-box {
+    background: var(--card);
+    border-radius: 10px;
+    padding: 12px 13px;
+    font-size: 14px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-word;
+    user-select: text;
+    -webkit-user-select: text;
+    margin: 0;
+    font-family: Pretendard, system-ui, -apple-system, sans-serif;
+  }
+  .text-panel .hint { margin: 8px 2px 8px; line-height: 1.45; }
+  .text-panel .btn-secondary { width: 100%; }
+
+  /* Chips */
+  .group { margin-bottom: 14px; }
+  .group:last-child { margin-bottom: 0; }
+  .label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--quiet);
+    margin-bottom: 7px;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chip {
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    background: var(--fill);
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .chip.active { background: var(--key); color: var(--on-key); }
+  .chip-sm {
+    min-height: 38px;
+    padding: 0 11px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--quiet);
+  }
+  .chip-sm:active { color: var(--text); }
+
+  /* Inputs */
+  input[type="text"], textarea {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    border: 0;
+    border-radius: var(--radius-inner);
+    background: var(--fill);
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    padding: 12px 13px;
+    outline: none;
+    transition: box-shadow 120ms ease-out;
+  }
+  input[type="text"] { min-height: 46px; }
+  textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
+  input::placeholder, textarea::placeholder { color: var(--faint); }
+  input:focus, textarea:focus { box-shadow: 0 0 0 2px var(--key); }
+
+  #rawInput { min-height: 128px; }
+  .scan-tip {
+    margin: 8px 0 0;
+    padding: 9px 11px;
+    border-radius: 10px;
+    background: var(--fill);
+    color: var(--quiet);
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .row-2 { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+  .parser-actions { display: flex; gap: 8px; margin-top: 8px; }
+  .parser-msg { font-size: 12.5px; color: var(--green); margin-top: 6px; min-height: 17px; line-height: 1.4; }
+
+  /* History */
+  .hist-list { display: flex; flex-direction: column; gap: 8px; }
+  .hist-item {
+    background: var(--fill);
+    border-radius: 14px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .hist-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .hist-title {
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .hist-meta { font-size: 12px; color: var(--quiet); white-space: nowrap; flex-shrink: 0; }
+  .hist-desc { font-size: 13px; color: var(--quiet); line-height: 1.4; }
+  .hist-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .hist-btns button {
+    min-height: 38px;
+    padding: 0 12px;
+    border-radius: 10px;
+    background: var(--card);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .empty { font-size: 13px; color: var(--quiet); padding: 8px 2px; }
+
+  /* Sticky mobile action bar */
+  .sticky-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: var(--ground);
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    z-index: 20;
+  }
+  @media (min-width: 900px) { .sticky-bar { display: none; } }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    transform: translate(-50%, 10px);
+    background: var(--key);
+    color: var(--on-key);
+    padding: 11px 18px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms ease-out, transform 180ms ease-out;
+    z-index: 40;
+    max-width: calc(100vw - 32px);
+    text-align: center;
+    box-shadow: var(--shadow-float);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  @media (min-width: 900px) { .toast { bottom: 28px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- PREVIEW COLUMN -->
+  <div class="col preview-col">
+    <section class="card" aria-label="브리핑 카드 미리보기">
+      <div class="pv-head">
+        <h1 class="pv-title">브리핑 카드 미리보기</h1>
+        <button class="btn-ghost" type="button" id="btnReset">
+          <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          새로 쓰기
+        </button>
+      </div>
+      <div class="canvas-holder">
+        <canvas id="cardCanvas" width="1080" height="990" role="img" aria-label="재난상황보고 브리핑 카드 미리보기"></canvas>
+      </div>
+      <a class="btn-primary" id="btnPng" href="#" download="재난상황보고.png">
+        <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+        카드 이미지 저장 · 공유 (PNG)
+      </a>
+      <div class="pv-sub-actions">
+        <button class="btn-secondary" type="button" id="btnText" aria-expanded="false">
+          <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.3 12.4 2.6 2.6 4.8-5.4"/></svg>
+          <span id="btnTextLabel">텍스트 전체 선택</span>
+        </button>
+        <button class="btn-secondary" type="button" id="btnSave">
+          <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>
+          기록 저장
+        </button>
+      </div>
+      <div class="text-panel" id="textPanel" hidden>
+        <pre class="preview-box" id="previewBox" tabindex="0"></pre>
+        <p class="hint">전체 선택된 상태예요. 선택한 글을 길게 눌러 「복사」를 누르면 단톡방에 그대로 붙여넣을 수 있어요.</p>
+        <button class="btn-secondary" type="button" id="btnSelectAll">텍스트 다시 전체 선택</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- INPUT COLUMN -->
+  <div class="col input-col">
+    <section class="card" aria-label="재난문자 원문 붙여넣기">
+      <div class="card-title-row">
+        <h2 class="card-title">
+          <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+          재난문자 붙여넣기
+        </h2>
+        <span class="hint">일시·장소·유형 자동 분리</span>
+      </div>
+      <textarea id="rawInput" placeholder="받은 문자나 상황전파메신저 내용을 그대로 붙여넣으세요.&#10;예) ▪ 신고일시 : 01-01 18:53&#10;▪ 발생장소 : 관촉동 367&#10;▪ 신고상황 : 비닐하우스화재 신고"></textarea>
+      <p class="scan-tip">「칸을 길게 눌러 아이폰·갤럭시 [텍스트 스캔]으로 PC 모니터를 비추면 타이핑 없이 바로 채워져요」</p>
+      <div class="parser-actions">
+        <button class="btn-secondary" type="button" id="btnParse" style="flex:1">
+          <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="m4 12.5 5 5L20 6.5"/></svg>
+          자동으로 채우기
+        </button>
+        <button class="btn-secondary" type="button" id="btnClearRaw">지우기</button>
+      </div>
+      <div class="parser-msg" id="parserMsg"></div>
+    </section>
+
+    <section class="card" aria-label="보고 항목 선택">
+      <div class="group">
+        <div class="label"><span>재난 유형</span><span class="hint">카드 색상 자동 변경</span></div>
+        <div class="chips" id="typeChips"></div>
+      </div>
+      <div class="group">
+        <div class="label"><span>보고 차수</span></div>
+        <div class="chips" id="roundChips"></div>
+      </div>
+      <div class="group">
+        <div class="label"><span>상태 배지</span><span class="hint">색상 자동</span></div>
+        <div class="chips" id="stateChips"></div>
+      </div>
+      <div class="group">
+        <div class="label"><span>인명피해</span></div>
+        <div class="chips" id="casualtyChips"></div>
+        <input type="text" id="casualtyDetail" placeholder="예: 경상 1명 논산병원 이송 (없으면 비워두기)" style="margin-top:8px; display:none;">
+      </div>
+    </section>
+
+    <section class="card" aria-label="상세 내용 입력">
+      <div class="group">
+        <div class="label"><span>발생 일시</span></div>
+        <div class="row-2">
+          <input type="text" id="datetime" placeholder="2027. 01. 01 (금) 18:53">
+          <button class="btn-secondary" type="button" id="btnNow" title="현재 시각">지금</button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="label"><span>제목 (카드 큰 글씨)</span><span class="hint">비우면 장소+유형 자동</span></div>
+        <input type="text" id="headline" placeholder="예: 관촉동 비닐하우스 화재">
+      </div>
+      <div class="group">
+        <div class="label"><span>위치</span></div>
+        <input type="text" id="location" placeholder="예: 충남 논산시 관촉동 367">
+      </div>
+      <div class="group">
+        <div class="label"><span>내용</span></div>
+        <textarea id="situation" placeholder="예: 비닐하우스 일부 소실, 초기 진압 상태"></textarea>
+      </div>
+      <div class="group">
+        <div class="label"><span>조치</span></div>
+        <input type="text" id="action" placeholder="예: 현장 확인 및 추가 동향 파악 중">
+        <div class="chips" id="actionPresets" style="margin-top:7px;"></div>
+      </div>
+      <div class="group">
+        <div class="label"><span>출처 · 보조 문구</span><span class="hint">제목 아래 회색 줄 · 비우면 장소 일원</span></div>
+        <input type="text" id="source" placeholder="예: 행정안전부 자동상황전파 (소방청)">
+      </div>
+      <div class="group">
+        <div class="label"><span>하단 우측 문구</span><span class="hint">문서번호 · 시행 정보</span></div>
+        <input type="text" id="footNote" placeholder="비우면 '추가 동향 확인 시 재보고'">
+      </div>
+      <div class="group">
+        <div class="label"><span>보고자</span><span class="hint">하단 왼쪽에 표시 · 자동 저장</span></div>
+        <input type="text" id="reporter" placeholder="이름 (비워도 돼요)">
+      </div>
+    </section>
+
+    <section class="card" aria-label="최근 보고 기록">
+      <div class="card-title-row">
+        <h2 class="card-title">
+          <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          최근 보고 기록
+        </h2>
+        <span class="hint">이어서 2보 · 최종 1초 작성</span>
+      </div>
+      <div class="hist-list" id="histList"></div>
+    </section>
+  </div>
+</div>
+
+<!-- Mobile fixed bottom action bar -->
+<div class="sticky-bar">
+  <a class="btn-primary" id="btnPngMobile" href="#" download="재난상황보고.png">
+    <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+    카드 이미지 저장 · 공유 (PNG)
+  </a>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
+  const ROUNDS = ["1보", "2보", "3보", "최종"];
+  const TYPE_IDS = ["화재", "교통사고", "구조", "기타"];
+  const TYPE_COLORS = {
+    "화재": "#DC2626",
+    "교통사고": "#EA580C",
+    "구조": "#2563EB",
+    "기타": "#475569"
+  };
+  const TONE = {
+    red:   { bg: "#DC2626", fg: "#FFFFFF" },
+    amber: { bg: "#F59E0B", fg: "#111827" },
+    green: { bg: "#10B981", fg: "#FFFFFF" }
+  };
+  const CASUALTY_STYLE = {
+    green: { bg: "#ECFDF5", dot: "#10B981", fg: "#065F46" },
+    amber: { bg: "#FEF3C7", dot: "#D97706", fg: "#92400E" },
+    red:   { bg: "#FEE2E2", dot: "#DC2626", fg: "#991B1B" }
+  };
+  const STATES = [
+    { id: "산불 발생", tone: "red", defaultAction: "재난발생 매뉴얼에 따른 대응 및 확인 중" },
+    { id: "신고접수", tone: "red", defaultAction: "관계부서 전파 및 현장 출동 상황 확인 중" },
+    { id: "출동·대응중", tone: "red", defaultAction: "소방·경찰 등 현장 대응 중, 추가 동향 파악" },
+    { id: "초기진압", tone: "amber", defaultAction: "현장 확인 및 추가 동향 파악 중" },
+    { id: "진화완료", tone: "green", defaultAction: "잔불 정리 및 피해 규모 조사 예정" },
+    { id: "조치완료", tone: "green", defaultAction: "상황 종료, 특이사항 없음" }
+  ];
+  const CASUALTIES = [
+    "확인 중 (없음)",
+    "인명피해 없음",
+    "확인 중",
+    "확인 중 (추가 동향 파악)",
+    "인명피해 발생"
+  ];
+  const ACTION_PRESETS = [
+    "재난발생 매뉴얼에 따른 대응 및 확인 중",
+    "현장 확인 및 추가 동향 파악 중",
+    "소방·경찰 공동 대응 중",
+    "잔불 정리 및 피해 조사 중",
+    "추가 동향 확인 시 재보고 예정",
+    "상황 종료, 특이사항 없음"
+  ];
+
+  const KEY_REPORTER = "dsr_reporter";
+  const KEY_PREFIX = "dsr_rec_";
+
+  function safeGet(k) {
+    try { return localStorage.getItem(k); } catch (_) { return null; }
+  }
+  function safeSet(k, v) {
+    try { localStorage.setItem(k, v); } catch (_) {}
+  }
+  function safeDel(k) {
+    try { localStorage.removeItem(k); } catch (_) {}
+  }
+  function listRecordKeys() {
+    const keys = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(KEY_PREFIX)) keys.push(k);
+      }
+    } catch (_) {}
+    return keys;
+  }
+
+  const state = {
+    round: "1보",
+    type: "화재",
+    progress: "초기진압",
+    casualty: "인명피해 없음",
+    casualtyDetail: "",
+    datetime: "2027. 01. 01 (금)  18:53",
+    headline: "관촉동 비닐하우스 화재",
+    location: "충남 논산시 관촉동 367",
+    situation: "비닐하우스 일부 소실, 초기 진압 상태",
+    action: "현장 확인 및 추가 동향 파악 중",
+    source: "행정안전부 자동상황전파 (소방청)",
+    footNote: "",
+    reporter: safeGet(KEY_REPORTER) || "",
+    actionTouched: false
+  };
+
+  const el = id => document.getElementById(id);
+
+  function defaultActionFor(progressId) {
+    const s = STATES.find(x => x.id === progressId);
+    return s ? s.defaultAction : "";
+  }
+  function progressTone(progressId) {
+    const s = STATES.find(x => x.id === progressId);
+    return s ? s.tone : "red";
+  }
+
+  function formatNowLong() {
+    const d = new Date();
+    const dd = n => String(n).padStart(2, "0");
+    return `${d.getFullYear()}. ${dd(d.getMonth() + 1)}. ${dd(d.getDate())} (${DAYS[d.getDay()]})  ${dd(d.getHours())}:${dd(d.getMinutes())}`;
+  }
+
+  function extractShortArea(loc) {
+    const s = (loc || "").trim();
+    if (!s) return "";
+    const parts = s.split(/\s+/)
+      .filter(p => !/^(대한민국|한국|충청남도|충남|논산시)$/.test(p))
+      .filter(p => !/^\d+(-\d+)?$/.test(p))
+      .filter(p => !/^(종|번지|일원|부근|인근|앞|외)$/.test(p));
+    return parts.slice(0, 2).join(" ");
+  }
+
+  // ---------------- Card model ----------------
+  function buildCardModel() {
+    const type = TYPE_IDS.includes(state.type) ? state.type : "기타";
+    const isSanbul = type === "화재" && /산불/.test(state.headline + " " + state.situation);
+    const typeLabel = isSanbul ? "화재(산불)" : type;
+    const loc = state.location.trim();
+    const src = state.source.trim() || (loc ? `${loc} 일원` : "논산시 재난상황");
+    const headline = state.headline.trim() || `${extractShortArea(loc) || "논산시"} ${type}`.trim();
+    const casualtyText = state.casualty === "인명피해 발생"
+      ? (state.casualtyDetail.trim() || "인명피해 발생 (상세 확인 중)")
+      : state.casualty;
+    const casTone = state.casualty === "인명피해 발생" ? "red" : (/없음/.test(state.casualty) ? "green" : "amber");
+    const footerLeft = ("논산시 재난상황관리팀" + (state.reporter.trim() ? " " + state.reporter.trim() : "")).trim();
+    const footNote = state.footNote.trim() || "추가 동향 확인 시 재보고";
+    return {
+      type,
+      typeLabel,
+      round: state.round,
+      statusLabel: state.progress,
+      statusTone: progressTone(state.progress),
+      headline,
+      source: src,
+      datetime: state.datetime.trim() || "-",
+      location: loc || "-",
+      situation: state.situation.trim() || "-",
+      action: state.action.trim() || "-",
+      casualtyText: casualtyText || "-",
+      casualtyTone: casTone,
+      footerLeft,
+      footNote
+    };
+  }
+
+  // ---------------- Text report ----------------
+  function buildReportText() {
+    const m = buildCardModel();
+    return [
+      `[재난상황보고 · ${m.round}] ${m.headline}`,
+      `유형  ${m.typeLabel}   ·   ${m.source}`,
+      ``,
+      `발생  ${m.datetime}`,
+      `위치  ${m.location}`,
+      `내용  ${m.situation}`,
+      `조치  ${m.action}`,
+      `피해  ${m.casualtyText}`,
+      ``,
+      m.footerLeft,
+      m.footNote
+    ].join("\n");
+  }
+
+  // ---------------- Canvas PNG renderer ----------------
+  const FONT_STACK = 'Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", system-ui, sans-serif';
+  const S = {
+    W: 1080,
+    padX: 48,
+    top: 48,
+    bottom: 56,
+    radius: 36,
+    innerL: 100,
+    innerR: 980,
+    stripeH: 16,
+    headTopOff: 128,
+    headSize: 52,
+    headLineH: 62,
+    subSize: 24,
+    subLineH: 34,
+    rowSize: 29,
+    labelSize: 27,
+    rowLineH: 42,
+    rowPadTop: 18,
+    rowPadBottom: 34,
+    rowMin: 94,
+    labelX: 104,
+    valueX: 220,
+    pillX: 216,
+    footH: 96
+  };
+
+  function fontStr(size, weight) {
+    return (weight || 700) + " " + size + "px " + FONT_STACK;
+  }
+  function rr(ctx, x, y, w, h, r) {
+    const rad = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  }
+
+  const NO_LINE_START = /^[)\]\}.,!?;:·…』」】%]/;
+
+  function wrapLines(ctx, text, maxW, size, weight) {
+    ctx.font = fontStr(size, weight);
+    const out = [];
+    const paras = String(text == null ? "" : text).replace(/\r/g, "").split(/\n/);
+    for (const para of paras) {
+      if (!para.trim()) { out.push(""); continue; }
+      const tokens = para.split(/(\s+)/).filter(t => t.length);
+      let line = "";
+      const flush = () => { out.push(line.replace(/\s+$/g, "")); line = ""; };
+      for (const tok of tokens) {
+        if (/^\s+$/.test(tok)) {
+          if (line) line += tok;
+          continue;
+        }
+        if (line && ctx.measureText(line + tok).width <= maxW) { line += tok; continue; }
+        if (!line && ctx.measureText(tok).width <= maxW) { line = tok; continue; }
+        if (line.trim()) {
+          if (NO_LINE_START.test(tok) && out.length >= 0) {
+            // keep closing punctuation with the previous word instead of orphaning it
+            out.push((line + tok).replace(/\s+$/g, ""));
+            line = "";
+            continue;
+          }
+          flush();
+        }
+        if (ctx.measureText(tok).width <= maxW) { line = tok; continue; }
+        let chunk = "";
+        for (const ch of tok) {
+          if (chunk && ctx.measureText(chunk + ch).width > maxW) {
+            out.push(chunk);
+            chunk = ch;
+          } else {
+            chunk += ch;
+          }
+        }
+        line = chunk;
+      }
+      flush();
+    }
+    return out.length ? out : [""];
+  }
+
+  function ellipsize(ctx, text, maxW) {
+    if (ctx.measureText(text).width <= maxW) return text;
+    let t = text;
+    while (t.length > 1 && ctx.measureText(t + "…").width > maxW) t = t.slice(0, -1);
+    return t + "…";
+  }
+
+  function renderCard() {
+    const canvas = el("cardCanvas");
+    const model = buildCardModel();
+    const mc = document.createElement("canvas").getContext("2d");
+
+    const cx0 = S.padX, cx1 = S.W - S.padX, cy0 = S.top;
+    const contentW = S.innerR - S.innerL;
+
+    const headLines = wrapLines(mc, model.headline, contentW, S.headSize, 800);
+    const headTop = cy0 + S.headTopOff;
+    const subTop = headTop + headLines.length * S.headLineH + 14;
+    const subText = `유형  ${model.typeLabel}   ·   ${model.source}`;
+    const subLines = wrapLines(mc, subText, contentW, S.subSize, 500);
+    const headerBottom = subTop + subLines.length * S.subLineH + 28;
+
+    const rowDefs = [
+      { label: "발생", text: model.datetime },
+      { label: "위치", text: model.location },
+      { label: "내용", text: model.situation },
+      { label: "조치", text: model.action },
+      { label: "피해", text: model.casualtyText, pill: true, tone: model.casualtyTone }
+    ];
+
+    let ry = headerBottom + 46;
+    const rows = rowDefs.map(def => {
+      if (def.pill) {
+        const lines = wrapLines(mc, def.text, S.innerR - (S.pillX + 50) - 26, 27, 700);
+        const pillH = 56 + (lines.length - 1) * 36;
+        const h = Math.max(S.rowMin, 10 + pillH + 24);
+        const row = { label: def.label, text: def.text, pill: true, tone: def.tone, lines, pillH, y: ry, h };
+        ry += h;
+        return row;
+      }
+      const lines = wrapLines(mc, def.text, S.innerR - S.valueX, S.rowSize, 700);
+      const h = Math.max(S.rowMin, S.rowPadTop + lines.length * S.rowLineH + S.rowPadBottom);
+      const row = { label: def.label, text: def.text, pill: false, lines, y: ry, h };
+      ry += h;
+      return row;
+    });
+
+    const bodyEnd = ry;
+    const footerTop = bodyEnd + 8;
+    const cy1 = footerTop + S.footH;
+    const H = cy1 + S.bottom;
+
+    // footer measurements
+    const leftText = model.footerLeft;
+    mc.font = fontStr(26, 700);
+    const leftW = mc.measureText(leftText).width;
+    let rightText = model.footNote;
+    let rSize = 21;
+    mc.font = fontStr(rSize, 500);
+    const rAvail = S.innerR - (S.innerL + leftW + 18);
+    while (rSize > 15 && mc.measureText(rightText).width > rAvail) {
+      rSize--;
+      mc.font = fontStr(rSize, 500);
+    }
+    if (mc.measureText(rightText).width > rAvail) rightText = ellipsize(mc, rightText, rAvail);
+
+    // resize + draw
+    canvas.width = S.W;
+    canvas.height = H;
+    const ctx = canvas.getContext("2d");
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+
+    // background
+    ctx.fillStyle = "#EEF1F5";
+    ctx.fillRect(0, 0, S.W, H);
+
+    // soft drop shadow
+    rr(ctx, 54, 58, S.W - 108, (H - 46) - 58, 36);
+    ctx.fillStyle = "rgba(15, 23, 42, 0.10)";
+    ctx.fill();
+
+    // card surfaces clipped to rounded card
+    ctx.save();
+    rr(ctx, cx0, cy0, cx1 - cx0, cy1 - cy0, S.radius);
+    ctx.clip();
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(cx0, cy0, cx1 - cx0, cy1 - cy0);
+
+    ctx.fillStyle = "#111827";
+    ctx.fillRect(cx0, cy0, cx1 - cx0, headerBottom - cy0);
+
+    ctx.fillStyle = TYPE_COLORS[model.type] || TYPE_COLORS["기타"];
+    ctx.fillRect(cx0, cy0, cx1 - cx0, S.stripeH);
+
+    ctx.fillStyle = "#F9FAFB";
+    ctx.fillRect(cx0, footerTop, cx1 - cx0, cy1 - footerTop);
+
+    ctx.fillStyle = "#E5E7EB";
+    ctx.fillRect(S.innerL, footerTop, S.innerR - S.innerL, 2);
+    rows.forEach((row, i) => {
+      if (i < rows.length - 1) ctx.fillRect(S.innerL, row.y + row.h - 4, S.innerR - S.innerL, 2);
+    });
+
+    ctx.restore();
+
+    // ---- left pill: 재난상황보고 · 1보 ----
+    const pillText = `재난상황보고 · ${model.round}`;
+    ctx.font = fontStr(24, 700);
+    const lpw = 50 + ctx.measureText(pillText).width + 22;
+    const lpx = S.innerL, lpy = cy0 + 56;
+    rr(ctx, lpx, lpy, lpw, 50, 25);
+    ctx.fillStyle = "#1F2937";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#374151";
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(lpx + 29, lpy + 25, 7, 0, Math.PI * 2);
+    ctx.fillStyle = "#EF4444";
+    ctx.fill();
+    ctx.fillStyle = "#F9FAFB";
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    ctx.fillText(pillText, lpx + 50, lpy + 26);
+
+    // ---- right pill: status badge ----
+    const tone = TONE[model.statusTone] || TONE.red;
+    ctx.font = fontStr(25, 700);
+    const stw = ctx.measureText(model.statusLabel).width;
+    const spw = Math.max(120, 56 + stw);
+    const spx = S.innerR - spw, spy = cy0 + 56;
+    rr(ctx, spx, spy, spw, 50, 25);
+    ctx.fillStyle = tone.bg;
+    ctx.fill();
+    ctx.fillStyle = tone.fg;
+    ctx.textAlign = "center";
+    ctx.fillText(model.statusLabel, spx + spw / 2, spy + 26);
+    ctx.textAlign = "left";
+
+    // ---- headline ----
+    ctx.textBaseline = "top";
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = fontStr(S.headSize, 800);
+    headLines.forEach((ln, i) => ctx.fillText(ln, S.innerL, headTop + i * S.headLineH));
+
+    // ---- subtitle ----
+    ctx.fillStyle = "#9CA3AF";
+    ctx.font = fontStr(S.subSize, 500);
+    subLines.forEach((ln, i) => ctx.fillText(ln, S.innerL + 2, subTop + i * S.subLineH));
+
+    // ---- rows ----
+    rows.forEach(row => {
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.font = fontStr(S.labelSize, 700);
+      ctx.fillStyle = "#6B7280";
+      ctx.fillText(row.label, S.labelX, row.y + 18);
+      if (row.pill) {
+        const cs = CASUALTY_STYLE[row.tone] || CASUALTY_STYLE.amber;
+        ctx.font = fontStr(27, 700);
+        let maxW = 0;
+        row.lines.forEach(l => { maxW = Math.max(maxW, ctx.measureText(l).width); });
+        const pw = Math.min(S.innerR - S.pillX, 50 + maxW + 26);
+        rr(ctx, S.pillX, row.y + 10, pw, row.pillH, 14);
+        ctx.fillStyle = cs.bg;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(S.pillX + 29, row.y + 38, 7, 0, Math.PI * 2);
+        ctx.fillStyle = cs.dot;
+        ctx.fill();
+        ctx.fillStyle = cs.fg;
+        ctx.font = fontStr(27, 700);
+        row.lines.forEach((l, i) => ctx.fillText(l, S.pillX + 50, row.y + 24 + i * 36));
+      } else {
+        ctx.font = fontStr(S.rowSize, 700);
+        ctx.fillStyle = "#111827";
+        row.lines.forEach((l, i) => ctx.fillText(l, S.valueX, row.y + 18 + i * S.rowLineH));
+      }
+    });
+
+    // ---- footer ----
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    ctx.font = fontStr(26, 700);
+    ctx.fillStyle = "#374151";
+    ctx.fillText(leftText, S.innerL + 2, footerTop + 48);
+    ctx.textAlign = "right";
+    ctx.font = fontStr(rSize, 500);
+    ctx.fillStyle = "#6B7280";
+    ctx.fillText(rightText, S.innerR, footerTop + 49);
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+
+    scheduleBlob();
+  }
+
+  // ---------------- PNG download / share ----------------
+  let pngHref = "";
+  let pngBlob = null;
+  let blobTimer = null;
+
+  function exportFileName() {
+    const base = state.headline.trim() || `${extractShortArea(state.location)} ${state.type}`.trim() || "재난상황보고";
+    const safe = base.replace(/[\\/:*?"<>|]/g, "").replace(/\s+/g, "-").slice(0, 40) || "재난상황보고";
+    return `재난상황보고-${safe}-${state.round}.png`;
+  }
+
+  function setPngHref(url, blob) {
+    if (pngHref && pngHref.startsWith("blob:") && pngHref !== url) {
+      try { URL.revokeObjectURL(pngHref); } catch (_) {}
+    }
+    pngHref = url;
+    pngBlob = blob || null;
+    const name = exportFileName();
+    ["btnPng", "btnPngMobile"].forEach(id => {
+      const a = el(id);
+      if (!a) return;
+      a.href = url;
+      a.download = name;
+    });
+  }
+
+  function scheduleBlob() {
+    clearTimeout(blobTimer);
+    blobTimer = setTimeout(() => {
+      const canvas = el("cardCanvas");
+      try {
+        if (canvas.toBlob) {
+          canvas.toBlob(blob => {
+            if (blob) setPngHref(URL.createObjectURL(blob), blob);
+            else setPngHref(canvas.toDataURL("image/png"), null);
+          }, "image/png");
+        } else {
+          setPngHref(canvas.toDataURL("image/png"), null);
+        }
+      } catch (_) {
+        try { setPngHref(canvas.toDataURL("image/png"), null); } catch (e) {}
+      }
+    }, 120);
+  }
+
+  // A PNG file the browser can hand to the native share sheet (iPhone 사진/카톡 · 갤럭시 공유).
+  function shareFileFor(blob, name) {
+    try {
+      if (!blob || typeof File !== "function" || !navigator.share) return null;
+      const file = new File([blob], name, { type: "image/png" });
+      if (typeof navigator.canShare === "function" && !navigator.canShare({ files: [file] })) return null;
+      return file;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // Classic download using a throwaway <a download>, so it does not re-enter onPngTap.
+  function triggerDownload(name) {
+    if (!pngHref || pngHref === "#") return false;
+    try {
+      const tmp = document.createElement("a");
+      tmp.href = pngHref;
+      tmp.download = name;
+      tmp.rel = "noopener";
+      tmp.style.display = "none";
+      document.body.appendChild(tmp);
+      tmp.click();
+      setTimeout(() => { try { tmp.remove(); } catch (_) {} }, 1000);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function onPngTap(e) {
+    const name = exportFileName();
+    const file = shareFileFor(pngBlob, name);
+    if (file) {
+      e.preventDefault();
+      try {
+        const p = navigator.share({ files: [file], title: "재난상황보고 브리핑 카드" });
+        if (p && typeof p.catch === "function") {
+          p.catch(err => {
+            if (err && err.name === "AbortError") return;
+            if (triggerDownload(exportFileName())) {
+              showToast("카드 이미지를 저장했어요 · 사진 앱에서 확인해 보세요");
+            }
+          });
+        }
+      } catch (_) {
+        if (triggerDownload(name)) showToast("카드 이미지를 저장했어요 · 사진 앱에서 확인해 보세요");
+      }
+      return;
+    }
+    if (!pngHref || pngHref === "#") {
+      e.preventDefault();
+      try {
+        const canvas = el("cardCanvas");
+        setPngHref(canvas.toDataURL("image/png"), null);
+        if (triggerDownload(name)) showToast("카드 이미지를 저장했어요 · 사진 앱에서 확인해 보세요");
+      } catch (_) {
+        showToast("이미지를 만들지 못했어요. 잠시 후 다시 눌러 주세요");
+      }
+      return;
+    }
+    // Plain browsers without file sharing: the <a download> opens/saves the PNG itself.
+    showToast("카드 이미지를 저장했어요 · 사진 앱에서 확인해 보세요");
+  }
+
+  // ---------------- Text panel ----------------
+  function selectAllText() {
+    const box = el("previewBox");
+    try {
+      const range = document.createRange();
+      range.selectNodeContents(box);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    } catch (_) {}
+  }
+
+  function toggleTextPanel() {
+    const panel = el("textPanel");
+    const btn = el("btnText");
+    const opening = panel.hasAttribute("hidden");
+    if (!opening) {
+      panel.setAttribute("hidden", "");
+      btn.setAttribute("aria-expanded", "false");
+      el("btnTextLabel").textContent = "텍스트 전체 선택";
+      return;
+    }
+    panel.removeAttribute("hidden");
+    btn.setAttribute("aria-expanded", "true");
+    el("btnTextLabel").textContent = "텍스트 접기";
+    selectAllText();
+    showToast("전체 선택됐어요! 글을 길게 눌러 「복사」를 눌러 주세요");
+  }
+
+  // ---------------- Toast ----------------
+  function showToast(msg) {
+    const t = el("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => t.classList.remove("show"), 2400);
+  }
+
+  // ---------------- Chips / inputs ----------------
+  function renderChips(boxId, items, active, onPick) {
+    const box = el(boxId);
+    box.innerHTML = "";
+    items.forEach(val => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip" + (val === active ? " active" : "");
+      btn.textContent = val;
+      btn.setAttribute("aria-pressed", val === active ? "true" : "false");
+      btn.addEventListener("click", () => onPick(val));
+      box.appendChild(btn);
+    });
+  }
+
+  function renderActionPresets() {
+    const box = el("actionPresets");
+    box.innerHTML = "";
+    ACTION_PRESETS.forEach(txt => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip chip-sm";
+      btn.textContent = txt;
+      btn.addEventListener("click", () => {
+        state.action = txt;
+        state.actionTouched = true;
+        el("action").value = txt;
+        updateAll();
+      });
+      box.appendChild(btn);
+    });
+  }
+
+  function syncInputs() {
+    el("datetime").value = state.datetime;
+    el("headline").value = state.headline;
+    el("location").value = state.location;
+    el("situation").value = state.situation;
+    el("action").value = state.action;
+    el("source").value = state.source;
+    el("footNote").value = state.footNote;
+    el("reporter").value = state.reporter;
+    el("casualtyDetail").value = state.casualtyDetail;
+    el("casualtyDetail").style.display = state.casualty === "인명피해 발생" ? "block" : "none";
+
+    renderChips("typeChips", TYPE_IDS, state.type, v => {
+      state.type = v;
+      syncInputs();
+      updateAll();
+    });
+    renderChips("roundChips", ROUNDS, state.round, v => {
+      state.round = v;
+      if (v === "최종" && state.progress !== "조치완료" && state.progress !== "진화완료") {
+        state.progress = "조치완료";
+        if (!state.actionTouched) state.action = defaultActionFor(state.progress);
+      }
+      syncInputs();
+      updateAll();
+    });
+    renderChips("stateChips", STATES.map(s => s.id), state.progress, v => {
+      state.progress = v;
+      if (!state.actionTouched) state.action = defaultActionFor(v);
+      syncInputs();
+      updateAll();
+    });
+    renderChips("casualtyChips", CASUALTIES, state.casualty, v => {
+      state.casualty = v;
+      syncInputs();
+      updateAll();
+    });
+  }
+
+  function updateText() {
+    el("previewBox").textContent = buildReportText();
+  }
+
+  function updateAll() {
+    updateText();
+    renderCard();
+  }
+
+  // ---------------- History ----------------
+  function saveRecord() {
+    const id = String(Date.now());
+    const rec = {
+      id,
+      createdAt: Date.now(),
+      round: state.round,
+      type: state.type,
+      progress: state.progress,
+      casualty: state.casualty,
+      casualtyDetail: state.casualtyDetail,
+      dateTime: state.datetime.trim() || formatNowLong(),
+      headline: state.headline.trim(),
+      location: state.location.trim(),
+      situation: state.situation.trim(),
+      action: state.action.trim(),
+      source: state.source.trim(),
+      footNote: state.footNote.trim()
+    };
+    safeSet(KEY_PREFIX + id, JSON.stringify(rec));
+    renderHistory();
+    showToast(`${rec.round} 기록에 저장됐어요`);
+  }
+
+  function nextRound(r) {
+    if (r === "1보") return "2보";
+    if (r === "2보") return "3보";
+    if (r === "3보") return "최종";
+    return "최종";
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[ch]));
+  }
+
+  let confirmDelId = null;
+
+  function renderHistory() {
+    const box = el("histList");
+    const items = listRecordKeys()
+      .map(k => { try { return JSON.parse(safeGet(k)); } catch (_) { return null; } })
+      .filter(Boolean)
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+      .slice(0, 12);
+
+    if (!items.length) {
+      box.innerHTML = `<div class="empty">저장된 보고가 없어요. 「기록 저장」을 누르면 2보·최종 이어쓰기가 편해요.</div>`;
+      return;
+    }
+
+    box.innerHTML = "";
+    items.forEach(rec => {
+      const card = document.createElement("div");
+      card.className = "hist-item";
+      const titleText = rec.headline || rec.location || rec.type || "재난상황보고";
+      const dtText = rec.dateTime || rec.datetime || "";
+
+      const top = document.createElement("div");
+      top.className = "hist-top";
+      top.innerHTML = `<div class="hist-title">[${escapeHtml(rec.round || "1보")}] ${escapeHtml(titleText)}</div><div class="hist-meta">${escapeHtml(dtText)}</div>`;
+
+      const desc = document.createElement("div");
+      desc.className = "hist-desc";
+      desc.textContent = `${rec.location || "-"} · ${rec.situation || "-"}`;
+
+      const btns = document.createElement("div");
+      btns.className = "hist-btns";
+
+      const btnFollow = document.createElement("button");
+      btnFollow.type = "button";
+      const nr = nextRound(rec.round);
+      btnFollow.textContent = `이어서 ${nr} 작성`;
+      btnFollow.addEventListener("click", () => {
+        const validProgress = STATES.some(s => s.id === rec.progress);
+        state.round = nr;
+        state.type = TYPE_IDS.includes(rec.type) ? rec.type : "기타";
+        state.progress = nr === "최종" ? "조치완료" : (validProgress ? rec.progress : "출동·대응중");
+        state.casualty = CASUALTIES.includes(rec.casualty) ? rec.casualty : "확인 중 (없음)";
+        state.casualtyDetail = rec.casualtyDetail || "";
+        state.datetime = dtText || formatNowLong();
+        state.headline = rec.headline || "";
+        state.location = rec.location || "";
+        state.situation = rec.situation || "";
+        state.action = nr === "최종" ? "상황 종료, 특이사항 없음" : (rec.action || defaultActionFor(state.progress));
+        state.source = rec.source || "";
+        state.footNote = rec.footNote || "";
+        state.actionTouched = false;
+        syncInputs();
+        updateAll();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        showToast(`${nr} 양식으로 불러왔어요`);
+      });
+
+      const btnDel = document.createElement("button");
+      btnDel.type = "button";
+      btnDel.className = "btn-danger-soft";
+      btnDel.textContent = confirmDelId === rec.id ? "정말 삭제" : "삭제";
+      btnDel.addEventListener("click", () => {
+        if (confirmDelId !== rec.id) {
+          confirmDelId = rec.id;
+          renderHistory();
+          setTimeout(() => {
+            if (confirmDelId === rec.id) { confirmDelId = null; renderHistory(); }
+          }, 3000);
+          return;
+        }
+        confirmDelId = null;
+        safeDel(KEY_PREFIX + rec.id);
+        renderHistory();
+      });
+
+      btns.appendChild(btnFollow);
+      btns.appendChild(btnDel);
+      card.appendChild(top);
+      card.appendChild(desc);
+      card.appendChild(btns);
+      box.appendChild(card);
+    });
+  }
+
+  // ---------------- Parser ----------------
+  function looseKey(k) {
+    return k.split("").map(c => c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s*");
+  }
+
+  function normalizeRaw(raw) {
+    return String(raw || "")
+      .replace(/\r/g, "")
+      .replace(/[▪•●○◎◈◇▶▷◆■□※◉◯]/g, "\n")
+      .replace(/[ \t\u00a0]+/g, " ")
+      .split("\n")
+      .map(s => s.trim())
+      .filter(s => s.length)
+      .join("\n");
+  }
+
+  function extractLine(raw, keys) {
+    for (const key of keys) {
+      const re = new RegExp("(?:^|\\n)\\s*" + looseKey(key) + "\\s*[:：]\\s*(.+?)\\s*(?=\\n|$)");
+      const m = raw.match(re);
+      if (m) {
+        const v = m[1].replace(/\s+/g, " ").trim();
+        if (v) return v;
+      }
+    }
+    return "";
+  }
+
+  function extractBlock(raw, keys) {
+    for (const key of keys) {
+      const re = new RegExp("(?:^|\\n)\\s*" + looseKey(key) + "\\s*[:：]\\s*");
+      const m = re.exec(raw);
+      if (!m) continue;
+      const rest = raw.slice(m.index + m[0].length);
+      const lines = rest.split("\n");
+      const out = [];
+      for (let i = 0; i < lines.length; i++) {
+        const ln = lines[i].trim();
+        if (!ln) continue;
+        if (/^[=─\-]{3,}/.test(ln)) break;
+        if (i > 0 && (/^(?:[가-힣A-Za-z]{2,8})\s*[:：]/.test(ln) || /^[【\[]/.test(ln) || /^재난상황관리팀/.test(ln) || /^(수\s*신|제\s*목|발신\s*일시|시행)\b/.test(ln))) break;
+        if (/^[○◯●▶▷※]|^첨부파일/.test(ln)) break;
+        out.push(ln);
+      }
+      const t = out.join(" ").replace(/\s+/g, " ").trim();
+      if (t) return t;
+    }
+    return "";
+  }
+
+  function makeDate(y, mo, d, hh, mi) {
+    const dt = new Date(y, mo - 1, d);
+    if (isNaN(dt.getTime())) return null;
+    return { y, mo, d, hh, mi, dow: dt.getDay() };
+  }
+
+  function parseDateTimeParts(text) {
+    if (!text) return null;
+    let m = text.match(/(\d{4})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일\s*(오전|오후)?\s*(\d{1,2})\s*시(?:\s*(\d{1,2})\s*분)?/);
+    if (m) {
+      let hh = Number(m[5]);
+      const mi = Number(m[6] || 0);
+      if (m[4] === "오후" && hh < 12) hh += 12;
+      if (m[4] === "오전" && hh === 12) hh = 0;
+      return makeDate(Number(m[1]), Number(m[2]), Number(m[3]), hh, mi);
+    }
+    m = text.match(/(\d{4})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{1,2})(?:\s*\([^)]*\))?[\sT]+(\d{1,2})\s*[:시]\s*(\d{1,2})/);
+    if (m) return makeDate(+m[1], +m[2], +m[3], +m[4], +m[5]);
+    m = text.match(/(\d{1,2})\s*[-./]\s*(\d{1,2})\s*(?:\([^)]*\))?\s+(\d{1,2})\s*:\s*(\d{2})/);
+    if (m) {
+      const now = new Date();
+      let y = now.getFullYear();
+      let d = new Date(y, +m[1] - 1, +m[2]);
+      if (d.getTime() - now.getTime() > 45 * 86400000) {
+        y -= 1;
+        d = new Date(y, +m[1] - 1, +m[2]);
+      }
+      return makeDate(y, +m[1], +m[2], +m[3], +m[4]);
+    }
+    return null;
+  }
+
+  function fmtDT(p, prop) {
+    const dd = n => String(n).padStart(2, "0");
+    let s = `${p.y}. ${dd(p.mo)}. ${dd(p.d)} (${DAYS[p.dow]})  ${dd(p.hh)}:${dd(p.mi)}`;
+    if (prop && (prop.hh !== p.hh || prop.mi !== p.mi)) s += `   (전파 ${dd(prop.hh)}:${dd(prop.mi)})`;
+    return s;
+  }
+
+  // explicit user decision: 3 buckets only
+  function classifyType(text) {
+    if (/화재|산불|불이|소실|연기|진압|진화/.test(text)) return "화재";
+    if (/차\s*대\s*차|차대사람|차\s*대\s*사람|차대보행자|교통\s*사고|추돌|접촉\s*사고|차량\s*사고|차량\s*전복|차량\s*전도|로드킬|역주행|보행자\s*사고|오토바이\s*사고|자전거\s*사고/.test(text)) return "교통사고";
+    return "구조";
+  }
+
+  function cleanAutoSummary(s) {
+    let t = String(s || "").trim();
+    t = t.replace(/[.。]+$/, "");
+    t = t.replace(/(입니다|입니더|입니다만)$/i, "");
+    t = t.replace(/(산불|화재|교통사고|폭발|붕괴|추락|매몰|익수|조난|누출|정전|단수|산사태)(?=[가-힣])/g, "$1 ");
+    return t.replace(/\s+/g, " ").trim();
+  }
+
+  const PROVIDERS = /(산림청|소방청|기상청|경찰청|해양경찰청|한국도로공사|한국전력공사|한국가스공사|한국수자원공사|산업통상자원부|국토교통부|환경부|행정안전부)/;
+
+  function parseRawText() {
+    const rawIn = el("rawInput").value.trim();
+    const msg = el("parserMsg");
+    if (!rawIn) {
+      msg.style.color = "var(--amber)";
+      msg.textContent = "붙여넣은 문자가 비어 있어요.";
+      return;
+    }
+
+    const raw = normalizeRaw(rawIn);
+    const found = [];
+    const isAuto = /자동\s*상황\s*전파/.test(raw) || (/발신\s*일시/.test(raw) && /발생\s*(일시|위치)/.test(raw));
+
+    // ---- type (explicit rule: 화재 → 교통사고 → 구조) ----
+    state.type = classifyType(rawIn);
+    found.push(`유형:${state.type}`);
+
+    // ---- title / round ----
+    const titleStr = extractLine(raw, ["제목"]);
+    const findRound = s => {
+      if (/최종/.test(s)) return "최종";
+      const m = s.match(/(?:^|[^0-9])([1-9])\s*보(?!험)/);
+      return m ? `${m[1]}보` : "";
+    };
+    const round = findRound(titleStr) || findRound(raw) || "1보";
+    state.round = round;
+    found.push(`차수:${round}`);
+
+    // ---- date & time ----
+    const dtSrc = extractLine(raw, ["발생일시", "발생일자", "발생일", "신고일시", "사고일시", "접수일시", "일시"]);
+    const sendSrc = extractLine(raw, ["발신일시", "발신일", "송신일시"]);
+    const pMain = parseDateTimeParts(dtSrc) || parseDateTimeParts(sendSrc) || parseDateTimeParts(raw);
+    const pSend = isAuto ? parseDateTimeParts(sendSrc) : null;
+    if (pMain) {
+      state.datetime = fmtDT(pMain, pSend);
+      found.push("일시");
+    } else if (dtSrc) {
+      state.datetime = dtSrc;
+      found.push("일시");
+    }
+
+    // ---- location ----
+    const locRaw = extractLine(raw, ["발생위치", "발생장소", "신고장소", "사고장소", "위치", "장소"]);
+    if (locRaw) {
+      state.location = locRaw.replace(/[.。]+$/, "").replace(/\s+/g, " ").trim();
+      found.push("위치");
+    }
+
+    // ---- situation ----
+    let situation = "";
+    if (isAuto) {
+      let summaryLine = "";
+      const lines = raw.split("\n");
+      const startIdx = lines.findIndex(l => /^상황\s*개요/.test(l));
+      const fromIdx = startIdx >= 0 ? startIdx + 1 : 0;
+      for (let i = fromIdx; i < lines.length; i++) {
+        const ln = lines[i].trim();
+        if (!ln) continue;
+        if (/^[=─\-]{3,}/.test(ln)) continue;
+        if (/^(다음\s*내용|위\s*내용|첨부파일|자동상황전파발송계정)/.test(ln)) continue;
+        if (/^(발생\s*일시|발생\s*위치|발신\s*일시|수\s*신|제\s*목|시행)\s*[:：]/.test(ln)) continue;
+        if (/\*/.test(ln) && /제공받은\s*정보|자동생성/.test(ln)) continue;
+        summaryLine = ln;
+        break;
+      }
+      if (!summaryLine && titleStr) {
+        summaryLine = titleStr.replace(/^(?:최종|[1-9]\s*보)\s*/, "").replace(/\s*자동\s*상황\s*전파\s*/g, " ");
+      }
+      const provider = (raw.match(PROVIDERS) || [])[1] || "";
+      const clean = cleanAutoSummary(summaryLine);
+      if (clean) {
+        situation = clean + (provider ? ` (${provider} 제공)` : "");
+        found.push("내용");
+      }
+      // subtitle: 행정안전부 자동상황전파 (산림청)
+      const siLine = extractLine(raw, ["시행"]);
+      const issuer = (siLine.split(/[-–—]/)[0] || "").replace(/\s+/g, " ").trim() || "행정안전부";
+      state.source = `${issuer} 자동상황전파${provider ? ` (${provider})` : ""}`.trim();
+      found.push("출처");
+    } else {
+      situation = extractBlock(raw, ["신고상황", "발생상황", "상황내용", "상황"]);
+      if (!situation) {
+        const bodyLines = raw.split("\n").filter(ln =>
+          !/^(?:[가-힣A-Za-z]{2,8})\s*[:：]/.test(ln) &&
+          !/^[【\[]/.test(ln) &&
+          !/^재난상황관리팀/.test(ln) &&
+          !/^[=─\-]{3,}/.test(ln)
+        );
+        situation = bodyLines.join(" ").replace(/\s+/g, " ").trim();
+      }
+      state.source = "";
+    }
+    if (situation) state.situation = situation;
+
+    // ---- footer note ----
+    if (isAuto) {
+      const siLine = extractLine(raw, ["시행"]);
+      let fn = "";
+      if (siLine) fn = "시행 " + siLine.replace(/\s*[-–—]\s*/g, "-").replace(/\s+/g, " ").trim();
+      const docM = raw.match(/(?:^|\n)\s*(20\d{6})\s*(?=\n|$)/);
+      if (docM) fn += (fn ? " · " : "") + docM[1];
+      else if (pMain) fn += (fn ? " · " : "") + `${pMain.y}${String(pMain.mo).padStart(2, "0")}${String(pMain.d).padStart(2, "0")}`;
+      state.footNote = fn;
+      if (docM || siLine) found.push("하단");
+    } else {
+      state.footNote = "";
+    }
+
+    // ---- status / progress ----
+    let progress = "";
+    if (/완진|진화\s*완료|불길\s*완전|진화되었|진화됨/.test(raw)) progress = "진화완료";
+    else if (/조치\s*완료|상황\s*종료|해제\s*완료|종료됨/.test(raw)) progress = "조치완료";
+    else if (/초기\s*진압|초진/.test(raw)) progress = "초기진압";
+    else if (/출동|대응\s*중|현장\s*대응/.test(raw)) progress = "출동·대응중";
+    else if (state.type === "화재" && /산불/.test(raw)) progress = "산불 발생";
+    else progress = "신고접수";
+    state.progress = progress;
+    found.push(`상태:${progress}`);
+
+    // ---- casualty ----
+    if (/인명\s*피해\s*(없음|무|없다|0\b)/.test(raw)) {
+      state.casualty = "인명피해 없음";
+      state.casualtyDetail = "";
+    } else if (/사망|부상|중상|경상\s*자|\d+\s*명\s*(?:이송|다침|부상|사망)/.test(raw)) {
+      state.casualty = "인명피해 발생";
+      const cm = raw.match(/(?:사망|부상|중상|경상)[^\n.,]{0,20}/);
+      state.casualtyDetail = cm ? cm[0].replace(/\s+/g, " ").trim() : "";
+    } else if (isAuto) {
+      state.casualty = "확인 중 (추가 동향 파악)";
+      state.casualtyDetail = "";
+    } else {
+      state.casualty = "확인 중 (없음)";
+      state.casualtyDetail = "";
+    }
+
+    // ---- action ----
+    const explicitAction = extractBlock(raw, ["조치사항", "조치내용", "조치"]);
+    state.action = explicitAction || defaultActionFor(state.progress);
+    state.actionTouched = false;
+
+    // ---- headline ----
+    const area = extractShortArea(state.location);
+    let base = "";
+    if (isAuto && titleStr) {
+      let t = titleStr.replace(/^(?:최종|[1-9]\s*보)\s*/, "").replace(/\s*자동\s*상황\s*전파\s*/g, " ").trim();
+      t = t.replace(/(산불|화재|교통사고|폭발|붕괴|추락|매몰|익수|조난|누출|산사태)(?=[가-힣])/g, "$1 ");
+      base = t.replace(/\s+/g, " ").trim();
+    }
+    if (!base) {
+      if (state.type === "화재") {
+        const km = (state.situation + " " + raw).match(/([가-힣]{2,8})\s*(?:화재|산불)/);
+        let kw = km ? km[1] : "";
+        if (/화재|산불|발생|신고|재난|상황|일부|초기/.test(kw)) kw = "";
+        if (/산불/.test(state.situation + " " + raw)) base = (kw ? kw + " " : "") + "산불 발생";
+        else base = kw ? kw + " 화재" : "화재";
+      } else if (state.type === "교통사고") {
+        base = "교통사고";
+      } else if (state.type === "구조") {
+        const km = raw.match(/(추락|낙상|매몰|붕괴|끼임|익수|조난|고립|실종|산악)/);
+        base = km ? `${km[1]}사고` : "구조";
+      } else {
+        base = state.type;
+      }
+    }
+    state.headline = (area ? `${area} ${base}` : base).replace(/\s+/g, " ").trim();
+
+    syncInputs();
+    updateAll();
+    msg.style.color = "var(--green)";
+    msg.textContent = `자동 채움 완료: ${found.join(" · ")}`;
+  }
+
+  function resetForm() {
+    state.round = "1보";
+    state.type = "화재";
+    state.progress = "신고접수";
+    state.casualty = "확인 중 (없음)";
+    state.casualtyDetail = "";
+    state.datetime = formatNowLong();
+    state.headline = "";
+    state.location = "";
+    state.situation = "";
+    state.action = defaultActionFor("신고접수");
+    state.source = "";
+    state.footNote = "";
+    state.actionTouched = false;
+    el("rawInput").value = "";
+    el("parserMsg").textContent = "";
+    syncInputs();
+    updateAll();
+    showToast("새 보고 양식으로 비웠어요");
+  }
+
+  // ---------------- Events ----------------
+  el("datetime").addEventListener("input", e => { state.datetime = e.target.value; updateAll(); });
+  el("headline").addEventListener("input", e => { state.headline = e.target.value; updateAll(); });
+  el("location").addEventListener("input", e => { state.location = e.target.value; updateAll(); });
+  el("situation").addEventListener("input", e => { state.situation = e.target.value; updateAll(); });
+  el("source").addEventListener("input", e => { state.source = e.target.value; updateAll(); });
+  el("footNote").addEventListener("input", e => { state.footNote = e.target.value; updateAll(); });
+  el("casualtyDetail").addEventListener("input", e => { state.casualtyDetail = e.target.value; updateAll(); });
+  el("action").addEventListener("input", e => { state.action = e.target.value; state.actionTouched = true; updateAll(); });
+  el("reporter").addEventListener("input", e => {
+    state.reporter = e.target.value;
+    safeSet(KEY_REPORTER, state.reporter);
+    updateAll();
+  });
+
+  el("btnNow").addEventListener("click", () => {
+    state.datetime = formatNowLong();
+    el("datetime").value = state.datetime;
+    updateAll();
+  });
+  el("btnParse").addEventListener("click", parseRawText);
+  el("btnClearRaw").addEventListener("click", () => {
+    el("rawInput").value = "";
+    el("parserMsg").textContent = "";
+  });
+  el("btnReset").addEventListener("click", resetForm);
+  el("btnSave").addEventListener("click", saveRecord);
+  el("btnText").addEventListener("click", toggleTextPanel);
+  el("btnSelectAll").addEventListener("click", () => {
+    selectAllText();
+    showToast("전체 선택됐어요! 글을 길게 눌러 「복사」를 눌러 주세요");
+  });
+  el("btnPng").addEventListener("click", onPngTap);
+  el("btnPngMobile").addEventListener("click", onPngTap);
+
+  // ---------------- Init ----------------
+  renderActionPresets();
+  syncInputs();
+  updateAll();
+  renderHistory();
+})();
+</script>
+</body>
+</html>
