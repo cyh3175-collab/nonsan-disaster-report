@@ -337,6 +337,72 @@
   .ocr-status[data-state="done"] .ocr-status-text { color: var(--green); }
   .ocr-status[data-state="error"] .ocr-status-text { color: var(--amber); }
 
+  /* 기능 탭 (브리핑 카드 / 문서 스캔 보정) */
+  [hidden] { display: none !important; }
+  .mode-tabs {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 16px;
+    background: var(--fill);
+  }
+  .mode-tab {
+    min-height: 48px;
+    padding: 0 6px;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--quiet);
+    font-size: 14.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .mode-tab .glyph { width: 18px; height: 18px; flex-shrink: 0; }
+  .mode-tab.active { background: var(--key); color: var(--on-key); }
+  .wrap[data-mode="scan"] ~ .sticky-bar { display: none; }
+
+  /* 문서 스캔 보정 */
+  .scan-col { grid-column: 1 / -1; }
+  @media (min-width: 900px) {
+    .scan-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: 16px; align-items: start; }
+    .scan-col > .card:first-child { grid-column: 1 / -1; }
+    .scan-col > #scanResultCard { grid-column: 1; grid-row: 2; }
+    .scan-col > #scanFilterCard { grid-column: 2; grid-row: 2; position: sticky; top: 16px; }
+    #scanPanel .ocr-btns { max-width: 560px; }
+  }
+  .scan-holder {
+    max-width: 560px;
+    margin: 0 auto;
+    background: #EEF1F5;
+    border-radius: 14px;
+    overflow: hidden;
+    line-height: 0;
+  }
+  .scan-holder.is-orig { outline: 2px dashed var(--amber); outline-offset: -2px; }
+  #scanCanvas { width: 100%; height: auto; display: block; }
+  #btnScanSave { margin-top: 12px; }
+  input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 36px; margin: 0; background: transparent; }
+  input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: rgb(127 127 127 / .28); }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 26px;
+    height: 26px;
+    margin-top: -10px;
+    border-radius: 50%;
+    background: var(--key);
+    border: 3px solid var(--card);
+    box-shadow: 0 1px 4px rgb(0 0 0 / .3);
+  }
+  input[type="range"]::-moz-range-track { height: 6px; border-radius: 999px; background: rgb(127 127 127 / .28); }
+  input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--key); border: 3px solid var(--card); }
+  input[type="range"]:focus-visible { outline: 2px solid var(--key); outline-offset: 4px; border-radius: 8px; }
+
   .row-2 { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
   .parser-actions { display: flex; gap: 8px; margin-top: 8px; }
   .parser-msg { font-size: 12.5px; color: var(--green); margin-top: 6px; min-height: 17px; line-height: 1.4; }
@@ -413,9 +479,19 @@
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="wrap" id="appWrap" data-mode="card">
+  <nav class="mode-tabs" role="tablist" aria-label="기능 선택">
+    <button class="mode-tab active" type="button" role="tab" id="tabCard" aria-selected="true" aria-controls="colCardPreview">
+      <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M8 9h8"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
+      브리핑 카드
+    </button>
+    <button class="mode-tab" type="button" role="tab" id="tabScan" aria-selected="false" aria-controls="scanPanel">
+      <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3"/><path d="M16 4h3a1 1 0 0 1 1 1v3"/><path d="M20 16v3a1 1 0 0 1-1 1h-3"/><path d="M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M7 12h10"/></svg>
+      문서 스캔 보정
+    </button>
+  </nav>
   <!-- PREVIEW COLUMN -->
-  <div class="col preview-col">
+  <div class="col preview-col" id="colCardPreview">
     <section class="card" aria-label="브리핑 카드 미리보기">
       <div class="pv-head">
         <h1 class="pv-title">브리핑 카드 미리보기</h1>
@@ -450,7 +526,7 @@
   </div>
 
   <!-- INPUT COLUMN -->
-  <div class="col input-col">
+  <div class="col input-col" id="colCardInput">
     <section class="card" aria-label="재난문자 원문 붙여넣기">
       <div class="card-title-row">
         <h2 class="card-title">
@@ -560,6 +636,78 @@
       <div class="hist-list" id="histList"></div>
     </section>
   </div>
+
+  <!-- SCAN PANEL (문서 스캔 보정) -->
+  <section class="col scan-col" id="scanPanel" hidden aria-label="문서 스캔 보정">
+    <section class="card">
+      <div class="card-title-row">
+        <h2 class="card-title">
+          <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3"/><path d="M16 4h3a1 1 0 0 1 1 1v3"/><path d="M20 16v3a1 1 0 0 1-1 1h-3"/><path d="M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M7 12h10"/></svg>
+          문서 스캔 보정
+        </h2>
+        <span class="hint">사진 → 또렷한 문서</span>
+      </div>
+      <div class="ocr-btns" id="scanBlock">
+        <label class="btn-primary ocr-btn" for="scanCameraInput">
+          <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M4.5 7.5h3l1.4-2h6.2l1.4 2h3A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18V9a1.5 1.5 0 0 1 1.5-1.5z"/><circle cx="12" cy="13.5" r="3.6"/></svg>
+          <span>문서 사진 촬영</span>
+          <input class="ocr-file" type="file" id="scanCameraInput" accept="image/*" capture="environment" aria-label="카메라로 문서 사진 찍기">
+        </label>
+        <label class="btn-secondary ocr-btn ocr-btn-sub" for="scanAlbumInput">
+          <span>앨범에서 고르기</span>
+          <input class="ocr-file" type="file" id="scanAlbumInput" accept="image/*" aria-label="앨범에서 문서 사진 고르기">
+        </label>
+      </div>
+      <p class="ocr-privacy">
+        <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.2 2.9 7.6 7 9 4.1-1.4 7-4.8 7-9V6l-7-3z"/><path d="m9 12 2.1 2.1L15 10"/></svg>
+        <span>보정한 문서는 폰 안에서만 처리되며 어디에도 전송되지 않아요.</span>
+      </p>
+      <div class="ocr-status" id="scanStatus" data-state="run" hidden role="status" aria-live="polite">
+        <div class="ocr-bar"><div class="ocr-bar-fill" id="scanBarFill"></div></div>
+        <div class="ocr-status-text" id="scanStatusText"></div>
+      </div>
+    </section>
+
+    <section class="card" id="scanResultCard" hidden aria-label="보정 미리보기">
+      <div class="pv-head">
+        <h3 class="pv-title">보정 미리보기</h3>
+        <span class="hint" id="scanMeta"></span>
+      </div>
+      <div class="scan-holder" id="scanHolder">
+        <canvas id="scanCanvas" width="100" height="100" role="img" aria-label="보정된 문서 미리보기"></canvas>
+      </div>
+      <a class="btn-primary" id="btnScanSave" href="#" download="문서스캔.png">
+        <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+        선명한 스캔 저장 · 공유 (PNG)
+      </a>
+      <div class="pv-sub-actions">
+        <button class="btn-secondary" type="button" id="btnScanRotate">
+          <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          90° 회전
+        </button>
+        <button class="btn-secondary" type="button" id="btnScanCompare" aria-pressed="false">
+          <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span id="btnScanCompareLabel">원본 보기</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="card" id="scanFilterCard" hidden aria-label="보정 방식과 조절">
+      <div class="group">
+        <div class="label"><span>보정 방식</span><span class="hint" id="scanPresetHint"></span></div>
+        <div class="chips" id="scanPresetChips" role="group" aria-label="보정 방식"></div>
+      </div>
+      <div class="group">
+        <div class="label"><span>대비 · 선명도</span><span class="hint" id="scanContrastVal">60</span></div>
+        <input type="range" id="scanContrast" min="0" max="100" step="1" value="60" aria-label="대비·선명도">
+      </div>
+      <div class="group">
+        <div class="label"><span>밝기</span><span class="hint" id="scanBrightVal">50</span></div>
+        <input type="range" id="scanBright" min="0" max="100" step="1" value="50" aria-label="밝기">
+      </div>
+      <p class="scan-tip" id="scanTip">「사진 찍어 문서 스캔」 → 고르는 즉시 글자를 살리고 종이 배경을 하얗게 만듭니다. 저장한 PNG는 카톡에서 원본 화질로 보내면 글자가 또렷하게 보여요.</p>
+    </section>
+  </section>
 </div>
 
 <!-- Mobile fixed bottom action bar -->
@@ -1944,6 +2092,452 @@
     ocrRunOnFile(file);
   }
 
+  // ---------------- 기능 탭 (브리핑 카드 ↔ 문서 스캔 보정) ----------------
+  function setMode(mode) {
+    const m = mode === "scan" ? "scan" : "card";
+    el("appWrap").dataset.mode = m;
+    const tc = el("tabCard"), ts = el("tabScan");
+    tc.classList.toggle("active", m === "card");
+    ts.classList.toggle("active", m === "scan");
+    tc.setAttribute("aria-selected", m === "card" ? "true" : "false");
+    ts.setAttribute("aria-selected", m === "scan" ? "true" : "false");
+    el("colCardPreview").hidden = m === "scan";
+    el("colCardInput").hidden = m === "scan";
+    el("scanPanel").hidden = m !== "scan";
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }
+
+  // ---------------- 문서 스캔 보정 (100% 브라우저 안 처리) ----------------
+  const SCAN_MAX_SIDE = 2000;
+  const SCAN_PRESETS = [
+    { id: "bw", label: "스캔 흑백", hint: "글자·표에 가장 또렷해요" },
+    { id: "color", label: "컬러 선명", hint: "도장·머리글 색을 살려요" },
+    { id: "soft", label: "부드러운 문서", hint: "사진·그래프가 있는 보고서용" },
+    { id: "orig", label: "원본", hint: "보정 전 사진 그대로" }
+  ];
+  const scan = {
+    img: null, rot: 0, preset: "bw", contrast: 60, bright: 50,
+    compare: false, busy: false, w: 0, h: 0, stamp: null,
+    orig: null, bg: null, norm: null, sharp: null,
+    raf: 0, timer: 0, pngHref: "", pngBlob: null, pngTimer: null
+  };
+
+  function scanSetStatus(pct, text, phase) {
+    const box = el("scanStatus");
+    if (!box) return;
+    box.hidden = false;
+    box.dataset.state = phase || "run";
+    el("scanBarFill").style.width = Math.max(0, Math.min(100, Number(pct) || 0)).toFixed(1) + "%";
+    el("scanStatusText").textContent = text;
+  }
+
+  function scanSetBusy(busy) {
+    scan.busy = busy;
+    const block = el("scanBlock");
+    if (block) {
+      block.classList.toggle("is-busy", busy);
+      block.setAttribute("aria-busy", busy ? "true" : "false");
+    }
+    ["scanCameraInput", "scanAlbumInput"].forEach(id => { const inp = el(id); if (inp) inp.disabled = busy; });
+    const rb = el("btnScanRotate");
+    if (rb) rb.disabled = busy;
+  }
+
+  // Float32Array 박스 블러 (가로/세로 1차원씩, 가장자리는 가장 가까운 값으로)
+  function scanBoxBlurF(src, w, h, r) {
+    const tmp = new Float32Array(w * h), out = new Float32Array(w * h);
+    const win = 2 * r + 1;
+    for (let y = 0; y < h; y++) {
+      const off = y * w;
+      let sum = 0;
+      for (let k = -r; k <= r; k++) sum += src[off + Math.min(w - 1, Math.max(0, k))];
+      for (let x = 0; x < w; x++) {
+        tmp[off + x] = sum / win;
+        sum += src[off + Math.min(w - 1, x + r + 1)] - src[off + Math.max(0, x - r)];
+      }
+    }
+    for (let x = 0; x < w; x++) {
+      let sum = 0;
+      for (let k = -r; k <= r; k++) sum += tmp[Math.min(h - 1, Math.max(0, k)) * w + x];
+      for (let y = 0; y < h; y++) {
+        out[y * w + x] = sum / win;
+        sum += tmp[Math.min(h - 1, y + r + 1) * w + x] - tmp[Math.max(0, y - r) * w + x];
+      }
+    }
+    return out;
+  }
+
+  // 원본 사진을 2000px 이하로 줄이고(필요하면 회전) 캔버스에 그린다.
+  function scanBuildOriginal() {
+    const img = scan.img;
+    const w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height;
+    const rot90 = scan.rot % 180 !== 0;
+    const srcW = rot90 ? h0 : w0, srcH = rot90 ? w0 : h0;
+    const k = Math.min(1, SCAN_MAX_SIDE / Math.max(srcW, srcH));
+    const w = Math.max(1, Math.round(srcW * k)), h = Math.max(1, Math.round(srcH * k));
+    const cv = document.createElement("canvas");
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext("2d", { willReadFrequently: true });
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(0, 0, w, h);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.save();
+    if (scan.rot === 90) { ctx.translate(w, 0); ctx.rotate(Math.PI / 2); }
+    else if (scan.rot === 180) { ctx.translate(w, h); ctx.rotate(Math.PI); }
+    else if (scan.rot === 270) { ctx.translate(0, h); ctx.rotate(-Math.PI / 2); }
+    ctx.drawImage(img, 0, 0, w0 * k, h0 * k);
+    ctx.restore();
+    return cv;
+  }
+
+  // 종이(배경) 밝기 지도와 조명을 고른 밝기(0~255), 그리고 샤픈한 밝기를 계산한다.
+  function scanAnalyze(cv) {
+    const w = cv.width, h = cv.height, n = w * h;
+    const id = cv.getContext("2d").getImageData(0, 0, w, h);
+    const px = id.data;
+    const gray = new Float32Array(n);
+    for (let i = 0, j = 0; i < n; i++, j += 4) gray[i] = (px[j] * 299 + px[j + 1] * 587 + px[j + 2] * 114) / 1000;
+    // 배경 지도: 1/8 크기 평균 → 가벼운 블러 → 양선형 확대
+    const B = 8;
+    const mw = Math.max(1, Math.ceil(w / B)), mh = Math.max(1, Math.ceil(h / B));
+    const small = new Float32Array(mw * mh);
+    for (let my = 0; my < mh; my++) {
+      const y0 = my * B, y1 = Math.min(h, y0 + B);
+      for (let mx = 0; mx < mw; mx++) {
+        const x0 = mx * B, x1 = Math.min(w, x0 + B);
+        let s = 0, c = 0;
+        for (let y = y0; y < y1; y++) { const off = y * w; for (let x = x0; x < x1; x++) { s += gray[off + x]; c++; } }
+        small[my * mw + mx] = s / Math.max(1, c);
+      }
+    }
+    const blurred = scanBoxBlurF(small, mw, mh, 2);
+    const bg = new Float32Array(n);
+    for (let y = 0; y < h; y++) {
+      const fy = Math.min(mh - 1, Math.max(0, (y + 0.5) / B - 0.5));
+      const y0 = Math.floor(fy), y1 = Math.min(mh - 1, y0 + 1), ty = fy - y0;
+      const off = y * w;
+      for (let x = 0; x < w; x++) {
+        const fx = Math.min(mw - 1, Math.max(0, (x + 0.5) / B - 0.5));
+        const x0 = Math.floor(fx), x1 = Math.min(mw - 1, x0 + 1), tx = fx - x0;
+        const a = blurred[y0 * mw + x0] * (1 - tx) + blurred[y0 * mw + x1] * tx;
+        const b = blurred[y1 * mw + x0] * (1 - tx) + blurred[y1 * mw + x1] * tx;
+        bg[off + x] = a * (1 - ty) + b * ty;
+      }
+    }
+    // 배경으로 나눠 조명 얼룩·모니터 반사를 걷어낸 밝기
+    const norm = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const v = (gray[i] * 255) / Math.max(18, bg[i]);
+      norm[i] = v > 255 ? 255 : v;
+    }
+    // 샤픈(언샤프 마스크): 글자 획을 또렷하게
+    const blur3 = scanBoxBlurF(norm, w, h, 1);
+    const sharp = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const v = norm[i] + 0.7 * (norm[i] - blur3[i]);
+      sharp[i] = v < 0 ? 0 : (v > 255 ? 255 : v);
+    }
+    return { id, bg, norm, sharp };
+  }
+
+  // Sauvola 방식 흑백 이진화: 주변 밝기·편차를 기준으로 배경은 흰색, 글자는 검정으로.
+  function scanBinarize(src, w, h, win, k, offset, out) {
+    const r = Math.max(3, Math.round(win / 2));
+    const colSum = new Float64Array(w), colSum2 = new Float64Array(w);
+    const R = 128;
+    const bin = new Uint8Array(w * h);
+    for (let yy = 0; yy <= Math.min(h - 1, r); yy++) {
+      const off = yy * w;
+      for (let x = 0; x < w; x++) { const v = src[off + x]; colSum[x] += v; colSum2[x] += v * v; }
+    }
+    for (let y = 0; y < h; y++) {
+      if (y > 0) {
+        const addY = y + r, remY = y - r - 1;
+        if (addY < h) { const off = addY * w; for (let x = 0; x < w; x++) { const v = src[off + x]; colSum[x] += v; colSum2[x] += v * v; } }
+        if (remY >= 0) { const off = remY * w; for (let x = 0; x < w; x++) { const v = src[off + x]; colSum[x] -= v; colSum2[x] -= v * v; } }
+      }
+      const rowH = Math.min(h - 1, y + r) - Math.max(0, y - r) + 1;
+      let s = 0, s2 = 0;
+      for (let xx = 0; xx <= Math.min(w - 1, r); xx++) { s += colSum[xx]; s2 += colSum2[xx]; }
+      const off = y * w;
+      for (let x = 0; x < w; x++) {
+        if (x > 0) {
+          const addX = x + r, remX = x - r - 1;
+          if (addX < w) { s += colSum[addX]; s2 += colSum2[addX]; }
+          if (remX >= 0) { s -= colSum[remX]; s2 -= colSum2[remX]; }
+        }
+        const area = (Math.min(w - 1, x + r) - Math.max(0, x - r) + 1) * rowH;
+        const m = s / area;
+        const variance = s2 / area - m * m;
+        const sd = variance > 0 ? Math.sqrt(variance) : 0;
+        const t = m * (1 + k * (sd / R - 1)) + offset;
+        if (src[off + x] > t) bin[off + x] = 1;
+      }
+    }
+    // 잔티끌(점 하나짜리 검은 점) 지우기: 이웃 8칸에 검정이 1개 이하면 배경으로
+    for (let y = 1; y < h - 1; y++) {
+      const off = y * w;
+      for (let x = 1; x < w - 1; x++) {
+        const i = off + x;
+        if (bin[i]) continue;
+        const whiteNb = bin[i - w - 1] + bin[i - w] + bin[i - w + 1] + bin[i - 1] + bin[i + 1] + bin[i + w - 1] + bin[i + w] + bin[i + w + 1];
+        if (whiteNb === 8) bin[i] = 1;
+      }
+    }
+    for (let i = 0, j = 0; i < bin.length; i++, j += 4) {
+      const v = bin[i] ? 255 : 0;
+      out[j] = out[j + 1] = out[j + 2] = v;
+      out[j + 3] = 255;
+    }
+  }
+
+  function scanRender() {
+    if (!scan.orig) return;
+    const w = scan.w, h = scan.h, n = w * h;
+    const cv = el("scanCanvas");
+    if (cv.width !== w) cv.width = w;
+    if (cv.height !== h) cv.height = h;
+    const ctx = cv.getContext("2d");
+    const out = ctx.createImageData(w, h);
+    const o = out.data;
+    const preset = scan.preset;
+    const c = scan.contrast / 100, br = scan.bright / 100;
+
+    if (scan.compare || preset === "orig") {
+      o.set(scan.orig.data);
+      ctx.putImageData(out, 0, 0);
+      scanSyncMeta();
+      if (!scan.compare) scanSchedulePng();
+      return;
+    }
+
+    if (preset === "bw") {
+      const win = Math.max(21, Math.min(71, (Math.round(Math.max(w, h) / 34) | 1)));
+      const k = 0.10 + c * 0.30;          // 대비·선명도 ↑ → 잔티끌 억제, 배경 더 하얗게
+      const offset = -(br - 0.5) * 80;    // 밝기 ↑ → 배경 더 하얗게
+      scanBinarize(scan.sharp, w, h, win, k, offset, o);
+    } else if (preset === "color") {
+      const px = scan.orig.data, bgA = scan.bg, norm = scan.norm, sharp = scan.sharp;
+      const bp = 165 - c * 105;
+      const wp = 212 + (br - 0.5) * 90 - c * 24;
+      const span = Math.max(8, wp - bp);
+      const sat = 1.28;
+      for (let i = 0, j = 0; i < n; i++, j += 4) {
+        const gain = 255 / Math.max(18, bgA[i]);
+        let r0 = px[j] * gain, g0 = px[j + 1] * gain, b0 = px[j + 2] * gain;
+        const lum = (r0 * 299 + g0 * 587 + b0 * 114) / 1000;
+        const d = (sharp[i] - norm[i]) * 0.9;
+        r0 = lum + (r0 - lum) * sat + d;
+        g0 = lum + (g0 - lum) * sat + d;
+        b0 = lum + (b0 - lum) * sat + d;
+        const vr = ((r0 - bp) * 255) / span, vg = ((g0 - bp) * 255) / span, vb = ((b0 - bp) * 255) / span;
+        o[j] = vr < 0 ? 0 : (vr > 255 ? 255 : vr);
+        o[j + 1] = vg < 0 ? 0 : (vg > 255 ? 255 : vg);
+        o[j + 2] = vb < 0 ? 0 : (vb > 255 ? 255 : vb);
+        o[j + 3] = 255;
+      }
+    } else {
+      // soft: 회색조를 살리며 은은하게
+      const sharp = scan.sharp;
+      const bp = 10 - c * 6;
+      const wp = 236 - c * 26 + (0.5 - br) * 50;
+      const span = Math.max(8, wp - bp);
+      for (let i = 0, j = 0; i < n; i++, j += 4) {
+        const v = ((sharp[i] - bp) * 255) / span;
+        o[j] = o[j + 1] = o[j + 2] = v < 0 ? 0 : (v > 255 ? 255 : v);
+        o[j + 3] = 255;
+      }
+    }
+    ctx.putImageData(out, 0, 0);
+    scanSyncMeta();
+    scanSchedulePng();
+  }
+
+  function scanRequestRender() {
+    if (scan.raf) return;
+    scan.raf = requestAnimationFrame(() => { scan.raf = 0; scanRender(); });
+  }
+
+  function scanSyncMeta() {
+    const meta = el("scanMeta");
+    if (!meta) return;
+    const p = SCAN_PRESETS.find(x => x.id === scan.preset) || SCAN_PRESETS[0];
+    meta.textContent = `${scan.w}×${scan.h} · ${scan.compare ? "원본 사진" : p.label}`;
+  }
+
+  function scanFileName() {
+    const d = scan.stamp || new Date();
+    const p2 = n => String(n).padStart(2, "0");
+    return `문서스캔-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.png`;
+  }
+
+  function scanSchedulePng() {
+    clearTimeout(scan.pngTimer);
+    scan.pngTimer = setTimeout(() => {
+      const cv = el("scanCanvas");
+      const done = blob => {
+        if (!blob) return;
+        if (scan.pngHref && scan.pngHref.startsWith("blob:")) { try { URL.revokeObjectURL(scan.pngHref); } catch (_) {} }
+        scan.pngHref = URL.createObjectURL(blob);
+        scan.pngBlob = blob;
+        const a = el("btnScanSave");
+        if (a) { a.href = scan.pngHref; a.download = scanFileName(); }
+      };
+      try { if (cv.toBlob) cv.toBlob(done, "image/png"); } catch (_) {}
+    }, 160);
+  }
+
+  function scanTriggerDownload(name) {
+    if (!scan.pngHref || scan.pngHref === "#") return false;
+    try {
+      const tmp = document.createElement("a");
+      tmp.href = scan.pngHref;
+      tmp.download = name;
+      tmp.rel = "noopener";
+      tmp.style.display = "none";
+      document.body.appendChild(tmp);
+      tmp.click();
+      setTimeout(() => { try { tmp.remove(); } catch (_) {} }, 1000);
+      return true;
+    } catch (_) { return false; }
+  }
+
+  function scanOnSaveTap(e) {
+    const name = scanFileName();
+    if (scan.pngBlob && typeof File === "function" && navigator.share) {
+      try {
+        const file = new File([scan.pngBlob], name, { type: "image/png" });
+        if (typeof navigator.canShare !== "function" || navigator.canShare({ files: [file] })) {
+          e.preventDefault();
+          const pr = navigator.share({ files: [file], title: "문서 스캔" });
+          if (pr && typeof pr.catch === "function") {
+            pr.catch(err => {
+              if (err && err.name === "AbortError") return;
+              if (scanTriggerDownload(name)) showToast("스캔 이미지를 저장했어요 · 카톡에 원본 화질로 보내 보세요");
+            });
+          }
+          return;
+        }
+      } catch (_) {}
+    }
+    if (!scan.pngHref || scan.pngHref === "#") {
+      e.preventDefault();
+      try {
+        const cv = el("scanCanvas");
+        scan.pngHref = cv.toDataURL("image/png");
+        if (scanTriggerDownload(name)) showToast("스캔 이미지를 저장했어요 · 카톡에 원본 화질로 보내 보세요");
+      } catch (_) { showToast("이미지를 만들지 못했어요. 잠시 후 다시 눌러 주세요"); }
+      return;
+    }
+    showToast("스캔 이미지를 저장했어요 · 카톡에 원본 화질로 보내 보세요");
+  }
+
+  function scanSetPreset(id) {
+    if (!SCAN_PRESETS.some(x => x.id === id)) return;
+    scan.preset = id;
+    if (scan.compare) scanSetCompare(false); else scanRequestRender();
+    renderScanPresets();
+  }
+
+  function renderScanPresets() {
+    const box = el("scanPresetChips");
+    if (!box) return;
+    box.innerHTML = "";
+    SCAN_PRESETS.forEach(p => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip" + (p.id === scan.preset ? " active" : "");
+      btn.textContent = p.label;
+      btn.setAttribute("aria-pressed", p.id === scan.preset ? "true" : "false");
+      btn.addEventListener("click", () => scanSetPreset(p.id));
+      box.appendChild(btn);
+    });
+    const cur = SCAN_PRESETS.find(x => x.id === scan.preset);
+    const hint = el("scanPresetHint");
+    if (hint && cur) hint.textContent = cur.hint;
+  }
+
+  function scanSetCompare(on) {
+    scan.compare = !!on && !!scan.orig;
+    const btn = el("btnScanCompare");
+    if (btn) btn.setAttribute("aria-pressed", scan.compare ? "true" : "false");
+    const lbl = el("btnScanCompareLabel");
+    if (lbl) lbl.textContent = scan.compare ? "보정 보기" : "원본 보기";
+    const holder = el("scanHolder");
+    if (holder) holder.classList.toggle("is-orig", scan.compare);
+    scanRender();
+  }
+
+  function scanRebuild() {
+    const origCanvas = scanBuildOriginal();
+    scan.w = origCanvas.width;
+    scan.h = origCanvas.height;
+    const a = scanAnalyze(origCanvas);
+    scan.orig = a.id;
+    scan.bg = a.bg;
+    scan.norm = a.norm;
+    scan.sharp = a.sharp;
+    scanRender();
+  }
+
+  function scanRotate() {
+    if (!scan.orig || scan.busy) return;
+    scan.rot = (scan.rot + 90) % 360;
+    scan.compare = false;
+    const btn = el("btnScanCompare");
+    if (btn) btn.setAttribute("aria-pressed", "false");
+    const lbl = el("btnScanCompareLabel");
+    if (lbl) lbl.textContent = "원본 보기";
+    const holder = el("scanHolder");
+    if (holder) holder.classList.remove("is-orig");
+    scanRebuild();
+    showToast("90° 돌렸어요");
+  }
+
+  async function scanRunOnFile(file) {
+    if (scan.busy || !file) return;
+    scanSetBusy(true);
+    scanSetStatus(8, "사진 불러오는 중…", "run");
+    try {
+      const img = await ocrLoadImage(file);
+      if (!img.naturalWidth && !img.width) throw new Error("empty-image");
+      scan.img = img;
+      scan.rot = 0;
+      scan.compare = false;
+      scan.stamp = new Date();
+      const btn = el("btnScanCompare");
+      if (btn) btn.setAttribute("aria-pressed", "false");
+      const lbl = el("btnScanCompareLabel");
+      if (lbl) lbl.textContent = "원본 보기";
+      const holder = el("scanHolder");
+      if (holder) holder.classList.remove("is-orig");
+      await new Promise(r => setTimeout(r, 30));
+      scanSetStatus(35, "조명을 고르게 하고 글자를 또렷하게 다듬는 중…", "run");
+      await new Promise(r => setTimeout(r, 30));
+      scanRebuild();
+      el("scanResultCard").hidden = false;
+      el("scanFilterCard").hidden = false;
+      scanSetStatus(100, "준비 완료! 보정 방식과 밝기를 바꿔 보면서 고르세요.", "done");
+      showToast("문서 사진을 불러왔어요 · 보정 방식을 골라 보세요");
+    } catch (err) {
+      scanSetStatus(100, "사진을 불러오지 못했어요. 다른 사진으로 다시 시도해 주세요.", "error");
+    } finally {
+      scanSetBusy(false);
+      ["scanCameraInput", "scanAlbumInput"].forEach(id => {
+        const inp = el(id);
+        if (inp) { try { inp.value = ""; } catch (_) {} }
+      });
+    }
+  }
+
+  function scanOnPick(e) {
+    const input = e.target;
+    const file = input.files && input.files[0];
+    if (!file) return;
+    scanRunOnFile(file);
+  }
+
   // ---------------- Events ----------------
   el("datetime").addEventListener("input", e => { state.datetime = e.target.value; updateAll(); });
   el("headline").addEventListener("input", e => { state.headline = e.target.value; updateAll(); });
@@ -1981,8 +2575,28 @@
   el("ocrCameraInput").addEventListener("change", ocrOnPick);
   el("ocrAlbumInput").addEventListener("change", ocrOnPick);
 
+  // 기능 탭 · 문서 스캔 보정
+  el("tabCard").addEventListener("click", () => setMode("card"));
+  el("tabScan").addEventListener("click", () => setMode("scan"));
+  el("scanCameraInput").addEventListener("change", scanOnPick);
+  el("scanAlbumInput").addEventListener("change", scanOnPick);
+  el("btnScanRotate").addEventListener("click", scanRotate);
+  el("btnScanCompare").addEventListener("click", () => scanSetCompare(!scan.compare));
+  el("btnScanSave").addEventListener("click", scanOnSaveTap);
+  el("scanContrast").addEventListener("input", e => {
+    scan.contrast = Number(e.target.value) || 0;
+    el("scanContrastVal").textContent = String(scan.contrast);
+    scanRequestRender();
+  });
+  el("scanBright").addEventListener("input", e => {
+    scan.bright = Number(e.target.value) || 0;
+    el("scanBrightVal").textContent = String(scan.bright);
+    scanRequestRender();
+  });
+
   // ---------------- Init ----------------
   renderActionPresets();
+  renderScanPresets();
   syncInputs();
   updateAll();
   renderHistory();
