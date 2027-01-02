@@ -505,6 +505,119 @@ html { -webkit-text-size-adjust: 100%; }
   .footer { padding: 16px 0 calc(26px + env(safe-area-inset-bottom)); margin-top: 18px; }
   .toast { bottom: calc(20px + env(safe-area-inset-bottom)); max-width: 88vw; }
 }
+/* ================= v2: 결과 화면 간결화 (/roads/) ================= */
+/* 결과 머리 카드 */
+.res-card { padding: 15px 18px 14px; }
+.res-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.res-title { margin: 0; font-size: 23px; font-weight: 800; letter-spacing: -.02em; line-height: 1.25; color: var(--ink); }
+.rpill { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.rpill-dong { background: var(--dong-bg); color: var(--dong); }
+.rpill-neutral { background: var(--soft); color: var(--muted); border: 1px solid var(--line); }
+.rpill-warn { background: var(--warn-bg); color: var(--warn-ink); }
+.res-meta { display: flex; align-items: center; gap: 6px; margin-top: 5px; font-size: 12.5px; color: var(--muted); }
+.res-coord { letter-spacing: .01em; }
+.mini-copy { appearance: none; height: 22px; padding: 0 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--soft); color: var(--muted); font-size: 11px; font-weight: 800; cursor: pointer; font-family: inherit; }
+.mini-copy:hover { border-color: var(--brand); color: var(--brand); }
+.mini-copy.done { background: var(--ok); border-color: var(--ok); color: #fff; }
+.acc-line.ok { margin-top: 9px; font-size: 12.5px; font-weight: 800; color: var(--ok); }
+.acc-sub { margin: 3px 0 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+details.acc-line.warn { margin-top: 9px; background: var(--warn-bg); border-radius: 8px; font-size: 12.5px; }
+details.acc-line.warn > summary { list-style: none; display: flex; align-items: center; gap: 4px; padding: 6px 10px; color: var(--warn-ink); font-weight: 800; cursor: pointer; line-height: 1.4; }
+details.acc-line.warn > summary::-webkit-details-marker { display: none; }
+details.acc-line.warn > summary::after { content: '▾'; margin-left: auto; font-size: 10px; opacity: .75; }
+details.acc-line.warn[open] > summary::after { content: '▴'; }
+.acc-more { padding: 0 10px 8px; font-size: 12px; line-height: 1.55; color: var(--warn-ink); }
+.acc-disp { opacity: .88; }
+.acc-line.fac { margin-top: 9px; background: var(--ok-bg); border-radius: 8px; font-size: 12.5px; }
+details.acc-line.fac > summary { list-style: none; display: flex; align-items: center; gap: 4px; padding: 6px 10px; color: var(--ok); font-weight: 800; cursor: pointer; line-height: 1.4; }
+details.acc-line.fac > summary::-webkit-details-marker { display: none; }
+details.acc-line.fac > summary::after { content: '▾'; margin-left: auto; font-size: 10px; opacity: .75; }
+details.acc-line.fac[open] > summary { padding-bottom: 2px; }
+details.acc-line.fac[open] > summary::after { content: '▴'; }
+details.acc-line.fac .acc-more { padding: 0 10px 8px; font-size: 12px; line-height: 1.55; color: var(--ink); }
+.rule-line { margin-top: 9px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+.rule-line.dong { color: var(--ink); }
+.rule-line.dong b { color: var(--dong); font-weight: 800; }
+.rule-line.warn { color: var(--warn-ink); }
+.rule-line .lnk { appearance: none; border: 0; background: none; padding: 0 1px; margin-left: 2px; color: var(--brand); font-family: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.rule-more { margin: 5px 0 0; font-size: 12px; color: var(--muted); line-height: 1.55; }
+
+/* 가까운 도로 목록 */
+.road-sec { margin-top: 14px; }
+.road-sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 3px 7px; }
+.rs-title { font-size: 14px; font-weight: 800; color: var(--ink); letter-spacing: -.01em; }
+.rs-meta { font-size: 12px; font-weight: 700; color: var(--muted); }
+.road-item { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 11px 14px 12px; box-shadow: var(--shadow); }
+.road-item.top { border-color: var(--brand); box-shadow: inset 4px 0 0 var(--brand), var(--shadow); }
+.road-item + .road-item, .road-item + .road-empty, .road-empty + .road-item { margin-top: 8px; }
+.ri-head { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.ri-head .badge { height: 24px; padding: 0 9px; font-size: 12px; }
+.ri-dist { font-size: 13px; font-weight: 800; color: var(--ink); white-space: nowrap; }
+.ri-tag { display: inline-block; font-size: 11px; font-weight: 800; color: var(--dong); background: var(--dong-bg); padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
+.ri-seg { font-size: 12px; color: var(--muted); font-weight: 600; }
+.ri-name-row { display: flex; align-items: flex-start; gap: 3px; margin-top: 6px; }
+.ri-name { display: block; flex: 1; min-width: 0; margin: 0; padding: 0; border: 0; background: none; text-align: left; font-family: inherit; font-size: 16.5px; font-weight: 800; letter-spacing: -.01em; line-height: 1.4; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+button.ri-name { cursor: pointer; }
+button.ri-name.open { white-space: normal; overflow: visible; }
+.ri-name.static { white-space: normal; }
+.ri-chev { display: none; flex: none; padding-top: 4px; font-size: 11px; color: var(--muted); transition: transform .12s ease; }
+.ri-name-row.clip .ri-chev { display: inline-block; }
+.ri-name-row.open .ri-chev { transform: rotate(180deg); }
+.ri-etc-name { font-size: 15px; font-weight: 800; color: var(--ink); letter-spacing: -.01em; }
+.ri-etc-note { margin: 4px 0 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+.ri-act { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--line); }
+.ri-ag { font-size: 13px; font-weight: 800; color: var(--ink); }
+.ri-ph { margin-left: auto; font-size: 13px; font-weight: 800; color: var(--ink); letter-spacing: .01em; white-space: nowrap; }
+.ri-act .tel-btn { min-height: 32px; padding: 0 9px; border-radius: 8px; font-size: 12px; }
+.ri-act .copy-btn { height: 32px; padding: 0 9px; border: 1px solid var(--line); border-radius: 8px; font-size: 12px; }
+details.ri-more { margin-top: 8px; }
+details.ri-more > summary { cursor: pointer; font-size: 12px; font-weight: 800; color: var(--muted); }
+details.ri-more > summary:hover { color: var(--brand); }
+details.ri-more[open] > summary { margin-bottom: 7px; }
+.ri-role { margin: 0 0 8px; font-size: 12.5px; color: var(--muted); line-height: 1.55; }
+.road-empty { background: var(--warn-bg); color: var(--warn-ink); border-radius: 12px; padding: 10px 13px; font-size: 13px; line-height: 1.55; }
+.road-empty b { font-weight: 800; }
+
+/* 미니 지도 카드 */
+.mm-card { padding: 12px 12px 10px; }
+.mm-card .minimap { height: 280px; }
+.mm-btns { display: flex; gap: 6px; margin-top: 10px; }
+.mm-btn { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; height: 38px; padding: 0 6px; border-radius: 10px; border: 1px solid var(--line); background: var(--soft); color: var(--ink); font-family: inherit; font-size: 12.5px; font-weight: 800; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.mm-btn.kakao { background: #fee500; color: #191600; border-color: #e9d200; }
+.mm-btn.naver { background: #03c75a; color: #fff; border-color: #02b350; }
+.mm-btn.ghost { background: var(--soft); }
+.mm-btn.ghost:hover { border-color: var(--brand); color: var(--brand); }
+.mm-btn.ghost.done { background: var(--ok); border-color: var(--ok); color: #fff; }
+.mm-cap { margin: 8px 2px 0; font-size: 11.5px; color: var(--muted); line-height: 1.55; }
+details.mm-more { margin-top: 4px; }
+details.mm-more > summary { cursor: pointer; font-size: 11.5px; font-weight: 800; color: var(--muted); }
+details.mm-more > summary:hover { color: var(--brand); }
+details.mm-more p { margin: 5px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.55; }
+
+/* 머리·입력칸 살짝 더 조밀하게 (휴대폰) */
+@media (max-width: 720px) {
+  .hero { padding: calc(10px + env(safe-area-inset-top)) 0 10px; }
+  .hero h1 { font-size: 20px; }
+  .hero p { margin-top: 3px; font-size: 12px; }
+  .back-link { margin-bottom: 4px; }
+  .tabs { padding: 3px 0 0; }
+  .main { padding: 10px 0 4px; }
+  .addr-card { padding: 13px 14px 12px; }
+  .addr-title { font-size: 19px; }
+  .addr-sub { margin: 4px 0 10px; font-size: 12.5px; line-height: 1.5; }
+  .radius-row { margin-top: 9px; }
+  .seg { height: 38px; padding: 0 14px; }
+  .chips { margin-top: 8px; }
+  .chip { height: 36px; padding: 0 12px; font-size: 12.5px; }
+  .hint-line { margin-top: 8px; font-size: 11.5px; line-height: 1.5; }
+  .res-card { padding: 13px 14px 12px; border-radius: 14px; }
+  .res-title { font-size: 21px; }
+  .road-item { padding: 10px 12px 11px; }
+  .ri-name { font-size: 16px; }
+  .mm-card { padding: 10px 10px 8px; }
+  .mm-card .minimap { height: 250px; }
+  .mm-btn { height: 40px; }
+}
 </style>
 </head>
 <body>
@@ -544,11 +657,11 @@ html { -webkit-text-size-adjust: 100%; }
       <div class="search-main">
         <div class="card addr-card">
           <h2 class="addr-title">주소·지번으로 주변 도로 찾기</h2>
-          <p class="addr-sub">신고받은 <strong>주소·지번</strong>을 넣으면 그 지점에서 <strong>가장 가까운 도로</strong>가 거리순으로 나오고, <strong>고속국도 · 일반국도 · 국지도 · 지방도 · 시·군도</strong> 구분과 <strong>관리청 전화번호</strong>를 바로 보여 줍니다.</p>
+          <p class="addr-sub">신고받은 <strong>주소·지번</strong>이나 <strong>대교·고개 같은 지명</strong>을 넣으면 그 지점에서 <strong>가장 가까운 도로</strong>가 거리순으로 나오고, <strong>고속국도 · 일반국도 · 국지도 · 지방도 · 시·군도</strong> 구분과 <strong>관리청 전화번호</strong>를 바로 보여 줍니다.</p>
           <form id="addrForm" class="search-form" autocomplete="off">
             <div class="input-box">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg>
-              <input id="addrQ" type="search" placeholder="주소·지번 (예: 관촉동 367, 연무읍 황화정리 123, 논산시청)" spellcheck="false" aria-label="주소 또는 지번">
+              <input id="addrQ" type="search" placeholder="주소·지번·대교·고개 (예: 관촉동 367, 논산대교, 연무IC)" spellcheck="false" aria-label="주소·지번 또는 대교·고개·IC 같은 지명">
             </div>
             <button type="submit" class="btn primary">찾기</button>
           </form>
@@ -566,14 +679,16 @@ html { -webkit-text-size-adjust: 100%; }
             <button type="button" class="chip" data-addr="연무읍 황화정리">연무읍 황화정리</button>
             <button type="button" class="chip" data-addr="광석면 천동리">광석면 천동리</button>
             <button type="button" class="chip" data-addr="논산시청">논산시청</button>
+            <button type="button" class="chip" data-addr="논산대교">논산대교</button>
+            <button type="button" class="chip" data-addr="높은정고개">높은정고개</button>
           </div>
-          <p class="hint-line">「충청남도 논산시」는 빼고 써도 됩니다. 주소·지번은 인터넷 지도(OpenStreetMap)에서 좌표를 찾고, <b>도로 구분·거리·관리청은 이 페이지에 내장된 논산시 도로 데이터</b>로 계산합니다. 지번 상세 좌표가 없으면 동·리 대표 위치로 계산하며, 그때는 <b>‘대표 위치 · 오차 가능’</b>이라고 표시합니다.</p>
+          <p class="hint-line">「충청남도 논산시」는 빼고 써도 됩니다. 주소·지번과 함께 <b>대교·고개·터널·사거리·IC</b> 같은 지명도 찾습니다. 좌표는 인터넷 지도(OpenStreetMap)에서 찾고, <b>도로 구분·거리·관리청은 이 페이지에 내장된 논산시 도로 데이터</b>로 계산합니다. 지번 상세 좌표가 없으면 동·리 대표 위치로 계산하며, 그때는 <b>‘대표 위치 · 오차 가능’</b>이라고 표시합니다.</p>
         </div>
         <div id="addrResult" aria-live="polite">
           <div class="card">
             <p class="section-head" style="margin:0 0 8px"><strong style="font-size:15px">이렇게 나옵니다</strong></p>
             <ol class="steps addr-steps">
-              <li><b>정확도</b> — ‘정확 위치’ 또는 ‘읍·면·동/리 대표 위치(오차 가능)’를 맨 먼저 표시</li>
+              <li><b>정확도</b> — ‘정확 위치’, ‘시설·지명 위치’, ‘읍·면·동/리 대표 위치(오차 가능)’를 맨 먼저 표시</li>
               <li><b>동 지역 특례</b> — 취암동·부창동이면 <b>시(市) 동 지역 특례 → 논산시 관리(도로법 제23조 제2항)</b> 자동 표시</li>
               <li><b>주변 도로</b> — 반경 300m / 1km / 3km 안의 고속국도·일반국도·국지도·지방도를 <b>가까운 순</b>으로, 거리·관리청·<b>📞 전화 걸기</b> 버튼까지</li>
               <li><b>시·군도</b> — 반경 안에 주요 도로가 없으면 <b>시·군도(논산시 도로과 041-746-6271) 가능성</b>을 안내</li>
@@ -1317,7 +1432,7 @@ const PH_LONG = '도로명·노선번호·IC·읍면동 (예: 취암동 계백�
 const PH_SHORT = '도로명·노선번호·IC·읍면동';
 function fitPlaceholder() {
   input.placeholder = phoneLayout() ? PH_SHORT : PH_LONG;
-  addrInput.placeholder = phoneLayout() ? '주소·지번 (예: 관촉동 367)' : '주소·지번 (예: 관촉동 367, 연무읍 황화정리 123, 논산시청)';
+  addrInput.placeholder = phoneLayout() ? '주소·지번·대교·고개 검색' : '주소·지번·대교·고개 (예: 관촉동 367, 논산대교, 연무IC)';
 }
 /* 휴대폰에서는 검색 결과 카드가 화면 밖(아래)에 있으면 결과 위치로 부드럽게 내려 준다 (hostId 생략 시 노선 검색 결과) */
 function revealOnPhone(hostId) {
@@ -1465,6 +1580,21 @@ document.addEventListener('click', e => {
   if (chip) { setTab('search'); doSearch(chip.getAttribute('data-q')); return; }
   const cp = e.target.closest('[data-copy]');
   if (cp) { copyText(cp.getAttribute('data-copy'), cp); return; }
+  const tg = e.target.closest('[data-toggle]');
+  if (tg) {
+    const el = document.getElementById(tg.getAttribute('data-toggle'));
+    if (el) { const open = el.hidden; el.hidden = !open; tg.setAttribute('aria-expanded', open ? 'true' : 'false'); tg.textContent = open ? '접기' : '자세히'; }
+    return;
+  }
+  const rn = e.target.closest('button.ri-name[data-rn]');
+  if (rn) {
+    const row = rn.closest('.ri-name-row');
+    const open = !rn.classList.contains('open');
+    rn.classList.toggle('open', open);
+    if (row) row.classList.toggle('open', open);
+    rn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    return;
+  }
   const sb = e.target.closest('[data-search]');
   if (sb) { setTab('search'); doSearch(sb.getAttribute('data-search')); return; }
 });
@@ -1731,28 +1861,166 @@ function localStreetLikely(all) {
   const th = top.route.grade_group === 'expressway' ? 180 : 120;
   return top.dist > th;
 }
-function nearItemHtml(n, isTop) {
+/* ---------- 결과 목록 행 v2: 한 줄 이름 + 한 줄 연락처 ---------- */
+function telPartsHtml(ph) {
+  if (!ph) return '';
+  const digits = String(ph.number || '').replace(/[^\d+]/g, '');
+  return '<span class="ri-ph">' + esc(ph.number) + '</span>' +
+    '<a class="tel-btn" href="tel:' + esc(digits) + '" aria-label="' + esc(ph.number) + ' 전화 걸기">📞 전화</a>' +
+    '<button type="button" class="copy-btn" data-copy="' + esc(ph.number) + '" aria-label="' + esc(ph.number) + ' 복사">복사</button>';
+}
+function roadRowHtml(n, isTop) {
   const ph = (n.agency && n.agency.phones && n.agency.phones.length) ? n.agency.phones[0] : null;
-  return '<div class="near-item' + (isTop ? ' near-top' : '') + '">' +
-    '<div class="near-main">' + badgeHtml(n.route) + '<span class="near-name">' + esc(n.route.road_name) + '</span>' +
-      (n.special ? ' <span class="tag-special">동 지역 특례</span>' : '') +
-      '<span class="near-dist">약 ' + fmtDist(n.dist) + (n.segDong ? ' · ' + esc(n.segDong.name) + ' 구간' : '') + '</span></div>' +
-    '<div class="near-ag"><span class="near-ag-name">' + esc(n.agency ? n.agency.short : '') + '</span>' + (ph ? telBlock(ph.label, ph.number) : '') + '</div>' +
+  const rt = n.route;
+  let h = '<article class="road-item' + (isTop ? ' top' : '') + '">';
+  h += '<div class="ri-head">' + badgeHtml(rt) +
+    '<span class="ri-dist">약 ' + fmtDist(n.dist) + '</span>' +
+    (n.special ? '<span class="ri-tag">특례</span>' : '') +
+    (n.segDong ? '<span class="ri-seg">' + esc(n.segDong.name) + ' 구간</span>' : '') +
     '</div>';
+  h += '<div class="ri-name-row"><button type="button" class="ri-name" data-rn aria-expanded="false">' + esc(rt.road_name) + '</button><span class="ri-chev" aria-hidden="true">▾</span></div>';
+  h += '<div class="ri-act"><span class="ri-ag">' + esc(n.agency ? n.agency.short : '') + '</span>' + telPartsHtml(ph) + '</div>';
+  if (isTop && n.agency) {
+    h += '<details class="ri-more"><summary>담당 팀·안내 자세히</summary>' +
+      (n.agency.role ? '<p class="ri-role">' + esc(n.agency.role) + '</p>' : '') +
+      phonesTelHtml(n.agency.phones) +
+      teamsTable(n.agency.teams, false) +
+      '</details>';
+  }
+  h += '</article>';
+  return h;
 }
 function localRowHtml() {
   const ag = AG['nonsan_road_div'] || AG['nonsan_city'];
   const p = (ag && ag.phones && ag.phones[0]) ? ag.phones[0] : { label: '도로관리팀', number: '041-746-6271' };
-  return '<div class="near-item near-etc"><div class="near-main"><span class="badge g-local">시·군도</span><span class="near-name">이면도로·마을길 (목록에 없는 도로)</span>' +
-    '<span class="near-dist">가장 가까운 주요 도로가 멀어 이면도로일 가능성이 큽니다</span></div>' +
-    '<div class="near-ag"><span class="near-ag-name">' + esc(ag ? ag.short : '논산시 도로과') + '</span>' + telBlock(p.label, p.number) + '</div></div>';
+  return '<article class="road-item etc">' +
+    '<div class="ri-head"><span class="badge g-local">시·군도</span><span class="ri-etc-name">이면도로·마을길</span><span class="ri-seg">목록에 없는 도로</span></div>' +
+    '<p class="ri-etc-note">가장 가까운 주요 도로가 멀어 이면도로일 가능성이 큽니다.</p>' +
+    '<div class="ri-act"><span class="ri-ag">' + esc(ag ? ag.short : '논산시 도로과') + '</span>' + telPartsHtml(p) + '</div>' +
+    '</article>';
+}
+function markClippedNames() {
+  if (!addrResult) return;
+  addrResult.querySelectorAll('.ri-name-row').forEach(row => {
+    const b = row.querySelector('button.ri-name');
+    if (!b) return;
+    row.classList.toggle('clip', b.scrollWidth > b.clientWidth + 1);
+  });
 }
 
-/* ---------- 주소·지번 지오코딩 (OpenStreetMap Nominatim) ---------- */
+
+/* ---------- 시설·지명(대교·고개·터널·사거리·IC) 내장 사전 ----------
+   출처: OpenStreetMap Overpass 조회(2027-01-02)에서 확인한 논산시 행정경계 안의 지명(교량은 bridge:name 포함)
+   + 이 페이지 DATA.routes 의 IC·JC. 좌표를 지어내지 말고 새 지명은 OSM에서 확인한 것만 추가할 것. */
+const LANDMARKS = [
+  ['논산대교', '다리', 36.210206, 127.080397],
+  ['논산신대교', '다리', 36.206167, 127.076071],
+  ['강경대교', '다리', 36.160166, 127.028014],
+  ['황산대교', '다리', 36.155560, 127.003052],
+  ['노성대교', '다리', 36.219333, 127.093280],
+  ['눈다리', '다리', 36.253961, 127.073999],
+  ['미내다리', '다리', 36.153309, 127.030983],
+  ['탑정호출렁다리', '다리', 36.181978, 127.158917],
+  ['양촌육교', '다리', 36.159917, 127.206212],
+  ['소룡육교', '다리', 36.107634, 127.118034],
+  ['부창교', '다리', 36.202465, 127.074332],
+  ['영창교', '다리', 36.172946, 127.053395],
+  ['해창교', '다리', 36.192872, 127.072400],
+  ['병사교', '다리', 36.284722, 127.100762],
+  ['신흥교', '다리', 36.174538, 127.202148],
+  ['대명교', '다리', 36.303514, 127.165438],
+  ['대우교', '다리', 36.280953, 127.171840],
+  ['한삼천교', '다리', 36.196437, 127.264217],
+  ['상강경교', '다리', 36.162433, 127.024720],
+  ['하강경교', '다리', 36.167148, 127.018379],
+  ['군지구름다리', '다리', 36.129328, 127.308306],
+  ['석종교', '다리', 36.305915, 127.163494],
+  ['가곡고개', '고개', 36.309643, 127.110685],
+  ['거정치고개', '고개', 36.194623, 127.182177],
+  ['높은정고개', '고개', 36.223641, 127.053267],
+  ['덕목터널', '터널', 36.196306, 127.261436],
+  ['물한재터널', '터널', 36.160494, 127.272746],
+  ['황산벌휴게소', '휴게소', 36.211964, 127.156271],
+  ['벌곡휴게소', '휴게소', 36.218058, 127.273683],
+  ['관촉사거리', '교차로', 36.204476, 127.089969],
+  ['계백사거리', '교차로', 36.210976, 127.110778],
+  ['대교사거리', '교차로', 36.209080, 127.081249],
+  ['부창사거리', '교차로', 36.195889, 127.084701],
+  ['소방서사거리', '교차로', 36.177980, 127.098608],
+  ['내동사거리', '교차로', 36.190914, 127.093576],
+  ['강산사거리', '교차로', 36.188967, 127.090228],
+  ['강산삼거리', '교차로', 36.189889, 127.091775],
+  ['주공사거리', '교차로', 36.193962, 127.098944],
+  ['하나은행사거리', '교차로', 36.205753, 127.083772],
+  ['공운사거리', '교차로', 36.194981, 127.100699],
+  ['취암사거리', '교차로', 36.192815, 127.096866],
+  ['신촌교차로', '교차로', 36.177823, 127.102297],
+  ['사회복지관입구삼거리', '교차로', 36.197366, 127.104656],
+  ['광석교차로', '교차로', 36.216994, 127.084341],
+  ['은진사거리', '교차로', 36.169332, 127.103609],
+  ['산양사거리', '교차로', 36.155690, 127.019751],
+  ['황산삼거리', '교차로', 36.153576, 127.008486],
+  ['채운삼거리', '교차로', 36.174778, 127.058425],
+  ['화산사거리', '교차로', 36.179488, 127.066620],
+  ['연산교차로', '교차로', 36.220405, 127.224961],
+  ['연산사거리', '교차로', 36.210498, 127.218460],
+  ['부적교차로', '교차로', 36.212753, 127.119728],
+  ['웅천교차로', '교차로', 36.161997, 127.206021],
+  ['장천삼거리', '교차로', 36.233830, 127.181620],
+  ['마구평삼거리', '교차로', 36.212947, 127.142892],
+  ['서포사거리', '교차로', 36.175482, 127.129586],
+  ['연무IC교차로', '교차로', 36.141263, 127.056126],
+  ['동산교차로', '교차로', 36.131009, 127.105716],
+  ['마산사거리', '교차로', 36.128489, 127.103462],
+  ['모촌교차로', '교차로', 36.161952, 127.218090],
+  ['원봉교차로', '교차로', 36.211213, 127.073661],
+  ['마전교차로', '교차로', 36.079282, 127.092534],
+];
+const LANDMARK_INDEX = (function () {
+  const idx = {};
+  const add = (name, kind, lat, lon, src) => {
+    const key = norm(name);
+    if (!key || idx[key] || !isFinite(lat) || !isFinite(lon)) return;
+    idx[key] = { name: name, kind: kind, lat: lat, lon: lon, src: src };
+  };
+  DATA.routes.forEach(rt => (rt.ics_in_nonsan || []).forEach(ic => add(ic.name, /JC$/i.test(ic.name) ? '분기점' : '나들목', ic.lat, ic.lon, 'ic')));
+  LANDMARKS.forEach(l => add(l[0], l[1], l[2], l[3], 'osm'));
+  return idx;
+})();
+/* 입력어가 내장 사전의 시설·지명과 같으면 즉시 그 좌표 사용 (인터넷 없이도 동작) */
+function findLandmarkLocal(q) {
+  const s0 = norm(q);
+  if (!s0) return null;
+  const stripped = s0.replace(/^(충청남도|충남)/, '').replace(/^논산시/, '');
+  const tries = [s0];
+  if (stripped && stripped !== s0) tries.push(stripped);
+  for (let i = 0; i < tries.length; i++) { if (LANDMARK_INDEX[tries[i]]) return LANDMARK_INDEX[tries[i]]; }
+  return null;
+}
+/* ---------- 주소·지번·시설 지명 지오코딩 (OpenStreetMap Nominatim) ---------- */
 const ADDR_NUM_RE = /\s*(산\s*)?\d+\s*(-\s*\d+)?\s*$/;
-function accuracyOfItem(item) {
+/* 교량·고개·터널·사거리·휴게소·나들목 같은 시설 지명의 종류 (이름 꼬리말 또는 OSM class/type) */
+function facilityKindOf(item, nm) {
+  const cls = (item && item.class) || '', type = (item && item.type) || '';
+  const name = nm || (item && item.name) || '';
+  if (cls === 'bridge' || (cls === 'man_made' && type === 'bridge')) return '다리';
+  if ((cls === 'natural' && type === 'saddle') || /(고개|재)$/.test(name)) return '고개';
+  if (cls === 'tunnel' || type === 'tunnel' || /터널$/.test(name)) return '터널';
+  if ((cls === 'highway' && type === 'motorway_junction') || /(IC|JC|TG|나들목)$/i.test(name)) return '나들목';
+  if ((cls === 'highway' && type === 'services') || /휴게소$/.test(name)) return '휴게소';
+  if (/지하차도$/.test(name)) return '지하차도';
+  if (/육교$/.test(name)) return '육교';
+  if (/(사거리|삼거리|교차로|로터리)$/.test(name) || type === 'junction') return '교차로';
+  if (/(대교|다리)$/.test(name) || (/^[가-힣]{2,5}교$/.test(name) && !/(학교|초교|중교|고교)$/.test(name))) return '다리';
+  if (cls === 'water' && (type === 'reservoir' || type === 'lake' || type === 'pond')) return '호수·저수지';
+  if (cls === 'tourism' && (type === 'attraction' || type === 'viewpoint')) return '명소';
+  return '';
+}
+function accuracyOfItem(item, nameHint) {
   const cls = item.class || '';
   const adr = item.address || {};
+  const fk = facilityKindOf(item, nameHint || item.name || '');
+  if (fk) return { level: 'facility', kind: fk, label: '시설·지명 위치 · ' + fk };
   if (adr.house_number) return { level: 'exact', label: '정확 위치 · 건물번호 확인' };
   if (cls === 'building' || cls === 'amenity' || cls === 'shop' || cls === 'tourism' || cls === 'office' || cls === 'leisure' || cls === 'healthcare' || cls === 'man_made' || cls === 'historic') return { level: 'exact', label: '정확 위치 · 건물·시설 좌표' };
   if (cls === 'highway' || cls === 'railway' || cls === 'waterway') return { level: 'street', label: '도로·시설 위치 (중심선)' };
@@ -1774,9 +2042,11 @@ function addressCandidates(q) {
   };
   add(pre(s), 'exact', 0);
   if (pre(s) !== s) add(s, 'exact', 0);
+  add(s, 'exact', 1);   // '충청남도 논산시 <명칭>' 이 없을 때: 같은 이름을 논산 viewbox 안에서 (교량·고개·IC 등)
   if (base !== s) {
     add(pre(base), 'base', 0);
     if (pre(base) !== base) add(base, 'base', 0);
+    add(base, 'base', 1);
   }
   const toks = base.split(' ').filter(Boolean);
   const ri = toks.find(t => /리$/.test(t) && t.length >= 2);
@@ -1798,6 +2068,11 @@ function pickAddressItem(items) {
     if (cls === 'building' || cls === 'amenity') s += 40;
     if (cls === 'place') s += (type === 'quarter' || type === 'neighbourhood' || type === 'suburb' || type === 'village' || type === 'town' || type === 'hamlet') ? 30 : 10;
     if (cls === 'highway' && (type === 'bus_stop' || type === 'bus_station')) s -= 20;
+    // 교량·고개·터널·휴게소·나들목 같은 시설 지명을 우선 (버스정류장 이름보다)
+    if (cls === 'bridge' || cls === 'man_made' || cls === 'natural' || cls === 'tunnel' || cls === 'historic' || (cls === 'highway' && (type === 'services' || type === 'motorway_junction'))) s += 35;
+    // 같은 이름이 여러 곳이면 논산시 안(행정동·시 경계)을 우선
+    const lat = parseFloat(it.lat), lon = parseFloat(it.lon);
+    if (isFinite(lat) && isFinite(lon) && (findDong(lat, lon) || pointInPoly(lat, lon, DATA.city_boundary_latlon))) s += 5;
     return s;
   };
   let best = list[0], bs = -1e9;
@@ -1814,11 +2089,11 @@ async function geocodeAddress(q) {
     catch (e) { return { ok: false, reason: (e && e.code === 'rate') ? 'rate' : ((e && e.name === 'AbortError') ? 'timeout' : 'network') }; }
     if (!items || !items.length) continue;
     const best = pickAddressItem(items);
-    const acc = accuracyOfItem(best);
+    const nm = best.name || c.q;
+    const acc = accuracyOfItem(best, nm);
     const lat = parseFloat(best.lat), lon = parseFloat(best.lon);
     if (!isFinite(lat) || !isFinite(lon)) continue;
     let accNote = '';
-    const nm = best.name || c.q;
     if (acc.level === 'approx') {
       let why;
       if (c.level === 'exact') why = (numMatch ? '지번(' + numMatch[0].trim() + ') 상세 좌표가 OpenStreetMap에 없어, ' : 'OpenStreetMap에서 찾은 ') + '‘' + nm + '’ 대표 위치(중심점)로 계산했습니다.';
@@ -1829,6 +2104,10 @@ async function geocodeAddress(q) {
       accNote = why + ' 실제 지번 위치와 수백 m(리·읍·면은 수 km) 차이 날 수 있으니 도로대장·로드뷰로 확인하세요.';
     } else if (acc.level === 'street') {
       accNote = '도로 중심선 위 좌표로 계산했습니다. 지번(필지) 위치와는 조금 다를 수 있습니다.';
+    } else if (acc.level === 'facility') {
+      accNote = 'OpenStreetMap에 등록된 ' + (acc.kind || '시설·지명') + ' ‘' + nm + '’의 좌표를 기준으로 주변 도로를 계산했습니다.';
+      const sameName = items.filter(it => (it.name || '') === nm).length;
+      if (sameName > 1) accNote += ' 같은 이름 후보 ' + sameName + '곳 중 논산시 안 1곳을 기준으로 표시합니다.';
     }
     return { ok: true, lat: lat, lon: lon, displayName: best.display_name || '', name: nm, accuracy: acc, accNote: accNote, matched: c.q, level: c.level };
   }
@@ -1863,7 +2142,7 @@ function addrFailHtml(kind, q) {
     return '<div class="card"><div class="notice notice-warn" style="margin:0"><strong>주소 조회 서버(OpenStreetMap)가 잠시 요청을 제한하고 있습니다.</strong> 몇 초 후 다시 눌러 주세요.</div></div>';
   }
   if (kind === 'none') {
-    return '<div class="card"><div class="notice notice-info" style="margin:0"><strong>‘' + esc(q) + '’에 맞는 주소를 찾지 못했습니다.</strong> 번지·리 이름을 빼고 읍·면·동 이름(예: 관촉동, 연무읍)이나 도로명(예: 계백로), 가까운 건물 이름(예: 논산시청)으로 다시 찾아보세요.</div></div>';
+    return '<div class="card"><div class="notice notice-info" style="margin:0"><strong>‘' + esc(q) + '’에 맞는 주소·지명을 찾지 못했습니다.</strong> 번지·리 이름을 빼고 읍·면·동 이름(예: 관촉동, 연무읍)이나 도로명(예: 계백로), 대교·고개·사거리 같은 지명(예: 논산대교), 가까운 건물 이름(예: 논산시청)으로 다시 찾아보세요.</div></div>';
   }
   return '<div class="card"><div class="notice notice-warn" style="margin:0"><strong>주소 조회 서버(OpenStreetMap)에 연결하지 못했습니다.</strong> 인터넷 연결을 확인하고 잠시 후 다시 눌러 주세요.</div></div>';
 }
@@ -1872,60 +2151,89 @@ function addrFailHtml(kind, q) {
 function renderNearbyCard(res) {
   const lat = res.lat, lon = res.lon;
   const dong = findDong(lat, lon);
-  const inNonsan = !!dong || pointInPoly(lat, lon, DATA.city_boundary_latlon);
+  const acc0 = res.accuracy || { level: 'approx', label: '대략 위치 (오차 가능)' };
+  // OSM 지명이 '논산시' 주소로 찾아졌으면 간략 경계선 밖이어도 논산으로 본다 (경계 근처 교량·고개)
+  const facilityInNonsan = !!(acc0.level === 'facility' && res.displayName && res.displayName.indexOf('논산') !== -1);
+  const inNonsan = !!dong || pointInPoly(lat, lon, DATA.city_boundary_latlon) || facilityInNonsan;
   const all = nearbyAll(lat, lon);
   const within = all.filter(x => x.dist <= addrRadius);
   const nearest = all.length ? all[0] : null;
-  const acc = res.accuracy || { level: 'approx', label: '대략 위치 (오차 가능)' };
-  const accCls = acc.level === 'exact' ? 'g-ok' : (acc.level === 'street' ? 'g-national' : 'g-warn');
+  const acc = acc0;
   const rLabel = fmtRadius(addrRadius);
+  const label = res.label || '검색 지점';
+  const lat4 = Number(lat).toFixed(4), lon4 = Number(lon).toFixed(4);
+  const lat6 = Number(lat).toFixed(6), lon6 = Number(lon).toFixed(6);
 
-  let h = '<article class="card geo-card">';
-  h += '<div class="kicker-row"><span class="kicker">주소·지번 → 주변 도로</span><span class="kicker-sep">·</span>반경 ' + rLabel + ' 기준 · 내장 도로 데이터 직선거리(Haversine)</div>';
-  const dongBadge = dong ? '<span class="badge ' + (dong.is_dong_area ? 'g-dong' : 'g-local') + '">' + esc(dong.name) + (dong.is_dong_area ? ' · 시 동 지역' : ' · ' + esc(dong.type) + ' 지역') + '</span>' : '';
-  const outBadge = inNonsan ? '' : '<span class="badge g-warn">논산시 경계 밖</span>';
-  h += '<div class="badge-row"><span class="badge ' + accCls + '">' + esc(acc.label) + '</span>' + dongBadge + outBadge + (res.fallback ? '<span class="badge g-warn">인터넷 조회 대체</span>' : '') + '</div>';
-  h += '<h2 class="result-title big">' + esc(res.label) + '</h2>';
-  const dongTxt = dong ? esc(dong.name) + (dong.is_dong_area ? ' (시 동 지역 특례 대상)' : ' (' + esc(dong.type) + ' 지역)') : (inNonsan ? '행정동 경계 미확인' : '논산시 경계 밖');
-  h += '<p class="result-sub">행정동: <strong>' + dongTxt + '</strong> · 좌표 ' + esc(Number(lat).toFixed(6)) + ', ' + esc(Number(lon).toFixed(6)) + '</p>';
-  if (res.displayName) h += '<p class="disp">' + esc(res.displayName) + '</p>';
-  if (res.accNote) h += '<div class="notice ' + (acc.level === 'exact' ? 'notice-info' : 'notice-warn') + '"><strong>' + esc(acc.label) + '</strong> — ' + esc(res.accNote) + '</div>';
+  /* ---- 1) 결과 머리 카드 (한 덩어리) ---- */
+  let pill;
+  if (dong) pill = dong.is_dong_area ? '<span class="rpill rpill-dong">' + esc(dong.name) + ' · 동 특례</span>'
+                                     : '<span class="rpill rpill-neutral">' + esc(dong.name) + '</span>';
+  else if (!inNonsan) pill = '<span class="rpill rpill-warn">논산시 경계 밖</span>';
+  else pill = '<span class="rpill rpill-neutral">행정동 미확인</span>';
+  const showDongInMeta = !!(dong && label.indexOf(dong.name) === -1);
 
-  if (!inNonsan) {
-    h += '<div class="notice notice-warn"><strong>조회된 지점이 논산시 경계 밖입니다.</strong> 같은 이름의 지명이 다른 시·군에 있을 수 있습니다. ‘논산’을 붙이거나 동·읍·면 이름(예: 관촉동 367, 연무읍 황화정리)으로 다시 찾아보세요.</div>';
+  let h = '<article class="card res-card">';
+  h += '<div class="res-head"><h2 class="res-title">' + esc(label) + '</h2>' + pill + '</div>';
+  h += '<div class="res-meta"><span class="res-coord">' + esc(lat4 + ', ' + lon4) + (showDongInMeta ? ' · ' + esc(dong.name) : '') + '</span>' +
+       '<button type="button" class="mini-copy" data-copy="' + esc(lat6 + ', ' + lon6) + '" aria-label="좌표 ' + esc(lat6 + ', ' + lon6) + ' 복사">복사</button></div>';
+
+  if (acc.level === 'exact') {
+    h += '<div class="acc-line ok">✓ ' + esc(acc.label) + '</div>';
+    if (res.accNote) h += '<p class="acc-sub">' + esc(res.accNote) + '</p>';
+  } else if (acc.level === 'facility') {
+    const kind = acc.kind || '시설·지명';
+    const nmDiff = !!(res.name && norm(res.name) !== norm(label));
+    h += '<details class="acc-line fac"><summary>📍 시설·지명 위치 · ' + esc(kind) + (nmDiff ? ' · OSM ‘' + esc(res.name) + '’' : '') + '</summary><div class="acc-more">' +
+         esc(res.accNote || ('OpenStreetMap에 등록된 ' + kind + ' 좌표를 기준으로 주변 도로를 계산했습니다.')) +
+         (res.displayName ? '<br><span class="acc-disp">주소 표기: ' + esc(res.displayName) + '</span>' : '') +
+         '</div></details>';
   } else {
-    if (dong && dong.is_dong_area) {
-      h += '<div class="dong-notice"><span class="dn-ico">⚠️</span><span>시(市) 동 지역 특례 → <u>논산시 관리</u> (도로법 제23조 제2항)<br><span class="dn-sub">이 지점은 ' + esc(dong.name) + '(시 동 지역)입니다. 여기 있는 일반국도·지방도는 <b>논산시청 도로과</b>가 관리합니다. (우회국도·지정국도, 고속국도·국지도는 제외)</span></span></div>';
-    } else if (dong) {
-      h += '<div class="notice notice-info" style="margin-top:10px"><strong>' + esc(dong.name) + '은 ' + esc(dong.type) + ' 지역</strong> — 일반국도는 논산국토관리사무소, 지방도는 충청남도 건설본부 동부사무소가 관리합니다. (고속국도는 한국도로공사·민자법인)</div>';
-    }
-
-    const cnt = within.length;
-    h += '<div class="field-label" style="margin-top:16px">가까운 도로 — 반경 ' + rLabel + ' 안 ' + cnt + '개' + (cnt > 1 ? ' (가까운 순)' : '') + '</div>';
-    h += '<div class="near-list">';
-    if (cnt) {
-      within.forEach((n, i) => { h += nearItemHtml(n, i === 0); });
-    } else {
-      h += '<div class="notice notice-warn" style="margin:0"><strong>반경 ' + rLabel + ' 안에 고속국도·일반국도·지방도가 없습니다.</strong> → <b>시·군도(논산시 도로과 041-746-6271) 가능성 높음</b> (도로대장·로드뷰로 최종 확인)' +
-        (nearest ? '<br>가장 가까운 주요 도로: <b>' + esc(nearest.route.grade + ' ' + nearest.route.ref + '호선 ' + nearest.route.road_name) + '</b> 약 ' + fmtDist(nearest.dist) + ' (' + esc(nearest.agency ? nearest.agency.short : '') + ')' : '') + '</div>';
-    }
-    if (localStreetLikely(all)) h += localRowHtml();
-    h += '</div>';
-
-    // 담당 관리청
-    if (cnt) {
-      const n0 = within[0];
-      h += '<div style="margin-top:14px">' + agencyBoxTel(n0.agency, '담당 관리청 — 가장 가까운 ' + n0.route.grade + ' ' + n0.route.ref + '호선 · 약 ' + fmtDist(n0.dist), { hl: true, special: n0.special, showTeams: true }) + '</div>';
-    } else {
-      h += '<div style="margin-top:14px">' + agencyBoxTel(AG['nonsan_road_div'], '담당 관리청 (시·군도 추정)', { hl: true, showTeams: true }) + '</div>';
-    }
+    const accSum = acc.level === 'street' ? '※ 도로 중심선 위치 기준 (지번과 조금 다를 수 있음)' : '※ 동·리 대표 위치 기준 (오차 가능)';
+    h += '<details class="acc-line warn"><summary>' + accSum + '</summary><div class="acc-more">' +
+         '<b>' + esc(acc.label) + '</b>' + (res.accNote ? ' — ' + esc(res.accNote) : '') +
+         (res.fallback ? '<br><b>인터넷 조회 대체</b> — 내장 행정동 경계 중심으로 계산했습니다.' : '') +
+         (res.displayName ? '<br><span class="acc-disp">검색된 주소 표기: ' + esc(res.displayName) + '</span>' : '') +
+         '</div></details>';
   }
 
-  h += '<div class="minimap-wrap"><canvas id="miniMap" class="minimap" aria-label="검색 지점과 주변 도로 미니 지도"></canvas>' +
-    '<p class="minimap-cap">핀 = 찾은 위치 · 굵은 선이 도로(빨강 고속국도 / 파랑 일반국도 / 주황 국지도·지방도, 점선=국지도) · 보라 점선 안쪽 = 취암동·부창동(시 동 지역 특례) · 점선 원 = 반경 ' + rLabel + ' · 선형은 OpenStreetMap 기반 단순화 좌표(약 25m 정밀도)라 참고용</p></div>';
-
-  h += mapButtons(res.label || '검색 지점', lat, lon);
+  if (!inNonsan) {
+    h += '<div class="rule-line warn">논산시 경계 밖입니다. 같은 이름의 지명이 다른 시·군에 있을 수 있으니 ‘논산’을 붙이거나 동·읍·면 이름으로 다시 찾아보세요.</div>';
+  } else if (dong && dong.is_dong_area) {
+    h += '<div class="rule-line dong"><b>동 지역 특례</b> · 일반국도·지방도는 논산시 도로과 관리' +
+         ' <button type="button" class="lnk" data-toggle="ruleMore" aria-expanded="false" aria-controls="ruleMore">자세히</button></div>' +
+         '<p class="rule-more" id="ruleMore" hidden><b>도로법 제23조 제2항</b> — 시 관할구역의 동 지역에 있는 일반국도·지방도는 논산시청 도로과가 관리합니다. 우회국도·지정국도, 고속국도·국가지원지방도는 제외합니다.</p>';
+  } else if (dong) {
+    h += '<div class="rule-line">읍·면: 국도=논산국토관리사무소 · 지방도=충남 건설본부</div>';
+  }
   h += '</article>';
+
+  /* ---- 2) 가까운 도로 목록 (주인공) ---- */
+  if (inNonsan) {
+    const cnt = within.length;
+    h += '<section class="road-sec" aria-label="가까운 도로">';
+    h += '<div class="road-sec-head"><span class="rs-title">가까운 도로</span><span class="rs-meta">반경 ' + rLabel + ' · ' + cnt + '곳</span></div>';
+    if (cnt) {
+      within.forEach((n, i) => { h += roadRowHtml(n, i === 0); });
+    } else {
+      h += '<article class="road-empty"><b>반경 ' + rLabel + ' 안에 주요 도로가 없습니다.</b> → 시·군도 가능성 높음' +
+        (nearest ? '<br><span>가장 가까운 주요 도로: <b>' + esc(nearest.route.grade + ' ' + nearest.route.ref) + '</b> 약 ' + fmtDist(nearest.dist) + ' (' + esc(nearest.agency ? nearest.agency.short : '') + ')</span>' : '') +
+        '</article>';
+    }
+    if (localStreetLikely(all)) h += localRowHtml();
+    h += '</section>';
+  }
+
+  /* ---- 3) 미니 지도 카드 ---- */
+  h += '<article class="card mm-card">' +
+    '<canvas id="miniMap" class="minimap" aria-label="검색 지점과 주변 도로 미니 지도"></canvas>' +
+    '<div class="mm-btns">' +
+      '<a class="mm-btn kakao" href="' + esc(kakaoCoord(label, lat, lon)) + '" target="_blank" rel="noopener">카카오맵</a>' +
+      '<a class="mm-btn naver" href="' + esc(naverSearch(label)) + '" target="_blank" rel="noopener">네이버지도</a>' +
+      '<button type="button" class="mm-btn ghost" data-copy="' + esc(lat6 + ', ' + lon6) + '">좌표 복사</button>' +
+    '</div>' +
+    '<p class="mm-cap">핀=찾은 위치 · 선=도로(빨강 고속 / 파랑 국도 / 주황 지방도)<br>점선 원=반경 ' + rLabel + ' · 보라 점선=취암동·부창동 특례</p>' +
+    '<details class="mm-more"><summary>지도 읽는 법</summary><p>굵은 선이 도로(빨강 고속국도 / 파랑 일반국도 / 주황 국지도·지방도, 점선=국지도)입니다. 보라 점선 안쪽은 취암동·부창동(시 동 지역 특례)입니다. 거리는 내장 도로 데이터의 선형까지 잰 직선거리(Haversine)이고, 선형은 OpenStreetMap 기반 단순화 좌표(약 25m 정밀도)라 참고용입니다.</p></details>' +
+    '</article>';
   return h;
 }
 
@@ -2050,6 +2358,7 @@ function renderAddrResult(res) {
   res.dong = findDong(res.lat, res.lon);
   addrResult.innerHTML = renderNearbyCard(res);
   drawMiniMap(res);
+  markClippedNames();
 }
 function setRadius(r) {
   addrRadius = r;
@@ -2069,6 +2378,15 @@ async function runAddrSearch(raw) {
   const coord = parseCoords(q);
   if (coord) {
     const res = { label: '입력한 좌표', lat: coord.lat, lon: coord.lon, displayName: coord.lat + ', ' + coord.lon, accuracy: { level: 'exact', label: '직접 입력한 좌표' }, accNote: '' };
+    lastAddr = res; renderAddrResult(res); revealOnPhone('addrResult'); return;
+  }
+  const lm = findLandmarkLocal(q);
+  if (lm) {
+    const res = {
+      label: q, lat: lm.lat, lon: lm.lon, displayName: '', name: lm.name,
+      accuracy: { level: 'facility', kind: lm.kind, label: '시설·지명 위치 · ' + lm.kind },
+      accNote: 'OpenStreetMap에 등록된 ' + lm.kind + ' ‘' + lm.name + '’의 좌표를 기준으로 주변 도로를 계산했습니다.', landmark: lm
+    };
     lastAddr = res; renderAddrResult(res); revealOnPhone('addrResult'); return;
   }
   addrResult.innerHTML = addrLoadingHtml(q);
@@ -2091,7 +2409,7 @@ async function runAddrSearch(raw) {
     }
   }
   if (seq !== addrSeq) return;
-  const res = { label: q, lat: g.lat, lon: g.lon, displayName: g.displayName || '', accuracy: g.accuracy, accNote: g.accNote || '', fallback: g.fallback || null };
+  const res = { label: q, lat: g.lat, lon: g.lon, displayName: g.displayName || '', name: g.name || '', accuracy: g.accuracy, accNote: g.accNote || '', fallback: g.fallback || null };
   lastAddr = res;
   renderAddrResult(res);
   revealOnPhone('addrResult');
@@ -2105,7 +2423,7 @@ let addrResizeT = null;
 window.addEventListener('resize', () => {
   clearTimeout(addrResizeT);
   addrResizeT = setTimeout(() => {
-    if (lastAddr && document.getElementById('tab-address').hidden === false) drawMiniMap(lastAddr);
+    if (lastAddr && document.getElementById('tab-address').hidden === false) { drawMiniMap(lastAddr); markClippedNames(); }
   }, 150);
 });
 
