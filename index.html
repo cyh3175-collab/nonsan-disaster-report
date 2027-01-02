@@ -344,72 +344,6 @@
   .ocr-status[data-state="done"] .ocr-status-text { color: var(--green); }
   .ocr-status[data-state="error"] .ocr-status-text { color: var(--amber); }
 
-  /* 기능 탭 (브리핑 카드 / 문서 스캔 보정) */
-  [hidden] { display: none !important; }
-  .mode-tabs {
-    grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 4px;
-    padding: 4px;
-    border-radius: 16px;
-    background: var(--fill);
-  }
-  .mode-tab {
-    min-height: 48px;
-    padding: 0 6px;
-    border-radius: 12px;
-    background: transparent;
-    color: var(--quiet);
-    font-size: 14.5px;
-    font-weight: 700;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    white-space: nowrap;
-  }
-  .mode-tab .glyph { width: 18px; height: 18px; flex-shrink: 0; }
-  .mode-tab.active { background: var(--key); color: var(--on-key); }
-  .wrap[data-mode="scan"] ~ .sticky-bar { display: none; }
-
-  /* 문서 스캔 보정 */
-  .scan-col { grid-column: 1 / -1; }
-  @media (min-width: 900px) {
-    .scan-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: 16px; align-items: start; }
-    .scan-col > .card:first-child { grid-column: 1 / -1; }
-    .scan-col > #scanResultCard { grid-column: 1; grid-row: 2; }
-    .scan-col > #scanFilterCard { grid-column: 2; grid-row: 2; position: sticky; top: 16px; }
-    #scanPanel .ocr-btns { max-width: 560px; }
-  }
-  .scan-holder {
-    max-width: 560px;
-    margin: 0 auto;
-    background: #EEF1F5;
-    border-radius: 14px;
-    overflow: hidden;
-    line-height: 0;
-  }
-  .scan-holder.is-orig { outline: 2px dashed var(--amber); outline-offset: -2px; }
-  #scanCanvas { width: 100%; height: auto; display: block; }
-  #btnScanSave { margin-top: 12px; }
-  input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 36px; margin: 0; background: transparent; }
-  input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: rgb(127 127 127 / .28); }
-  input[type="range"]::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 26px;
-    height: 26px;
-    margin-top: -10px;
-    border-radius: 50%;
-    background: var(--key);
-    border: 3px solid var(--card);
-    box-shadow: 0 1px 4px rgb(0 0 0 / .3);
-  }
-  input[type="range"]::-moz-range-track { height: 6px; border-radius: 999px; background: rgb(127 127 127 / .28); }
-  input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--key); border: 3px solid var(--card); }
-  input[type="range"]:focus-visible { outline: 2px solid var(--key); outline-offset: 4px; border-radius: 8px; }
-
   .row-2 { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
   .parser-actions { display: flex; gap: 8px; margin-top: 8px; }
   .parser-msg { font-size: 12.5px; color: var(--green); margin-top: 6px; min-height: 17px; line-height: 1.4; }
@@ -449,6 +383,24 @@
   }
   .empty { font-size: 13px; color: var(--quiet); padding: 8px 2px; }
 
+  /* 다른 도구 링크 (조용한 하단 안내) */
+  .tool-links {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: center;
+    gap: 6px 16px;
+    flex-wrap: wrap;
+    padding: 2px 0 4px;
+    font-size: 12.5px;
+  }
+  .tool-links a {
+    color: var(--quiet);
+    text-decoration: none;
+    font-weight: 600;
+    padding: 8px 2px;
+  }
+  .tool-links a:hover, .tool-links a:focus-visible { color: var(--text); text-decoration: underline; }
+
   /* Sticky mobile action bar */
   .sticky-bar {
     position: fixed;
@@ -486,17 +438,7 @@
 </style>
 </head>
 <body>
-<div class="wrap" id="appWrap" data-mode="card">
-  <nav class="mode-tabs" role="tablist" aria-label="기능 선택">
-    <button class="mode-tab active" type="button" role="tab" id="tabCard" aria-selected="true" aria-controls="colCardPreview">
-      <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M8 9h8"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
-      브리핑 카드
-    </button>
-    <button class="mode-tab" type="button" role="tab" id="tabScan" aria-selected="false" aria-controls="scanPanel">
-      <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3"/><path d="M16 4h3a1 1 0 0 1 1 1v3"/><path d="M20 16v3a1 1 0 0 1-1 1h-3"/><path d="M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M7 12h10"/></svg>
-      문서 스캔 보정
-    </button>
-  </nav>
+<div class="wrap" id="appWrap">
   <!-- PREVIEW COLUMN -->
   <div class="col preview-col" id="colCardPreview">
     <section class="card" aria-label="브리핑 카드 미리보기">
@@ -619,10 +561,6 @@
         <div class="chips" id="actionPresets" style="margin-top:7px;"></div>
       </div>
       <div class="group">
-        <div class="label"><span>출처 · 보조 문구</span><span class="hint">제목 아래 회색 줄 · 비우면 장소 일원</span></div>
-        <input type="text" id="source" placeholder="예: 행정안전부 자동상황전파 (소방청)">
-      </div>
-      <div class="group">
         <div class="label"><span>하단 우측 문구</span><span class="hint">문서번호 · 시행 정보</span></div>
         <input type="text" id="footNote" placeholder="비우면 '추가 동향 확인 시 재보고'">
       </div>
@@ -644,77 +582,10 @@
     </section>
   </div>
 
-  <!-- SCAN PANEL (문서 스캔 보정) -->
-  <section class="col scan-col" id="scanPanel" hidden aria-label="문서 스캔 보정">
-    <section class="card">
-      <div class="card-title-row">
-        <h2 class="card-title">
-          <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3"/><path d="M16 4h3a1 1 0 0 1 1 1v3"/><path d="M20 16v3a1 1 0 0 1-1 1h-3"/><path d="M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M7 12h10"/></svg>
-          문서 스캔 보정
-        </h2>
-        <span class="hint">사진 → 또렷한 문서</span>
-      </div>
-      <div class="ocr-btns" id="scanBlock">
-        <label class="btn-primary ocr-btn" for="scanCameraInput">
-          <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M4.5 7.5h3l1.4-2h6.2l1.4 2h3A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18V9a1.5 1.5 0 0 1 1.5-1.5z"/><circle cx="12" cy="13.5" r="3.6"/></svg>
-          <span>문서 사진 촬영</span>
-          <input class="ocr-file" type="file" id="scanCameraInput" accept="image/*" capture="environment" aria-label="카메라로 문서 사진 찍기">
-        </label>
-        <label class="btn-secondary ocr-btn ocr-btn-sub" for="scanAlbumInput">
-          <span>앨범에서 고르기</span>
-          <input class="ocr-file" type="file" id="scanAlbumInput" accept="image/*" aria-label="앨범에서 문서 사진 고르기">
-        </label>
-      </div>
-      <p class="ocr-privacy">
-        <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.2 2.9 7.6 7 9 4.1-1.4 7-4.8 7-9V6l-7-3z"/><path d="m9 12 2.1 2.1L15 10"/></svg>
-        <span>보정한 문서는 폰 안에서만 처리되며 어디에도 전송되지 않아요.</span>
-      </p>
-      <div class="ocr-status" id="scanStatus" data-state="run" hidden role="status" aria-live="polite">
-        <div class="ocr-bar"><div class="ocr-bar-fill" id="scanBarFill"></div></div>
-        <div class="ocr-status-text" id="scanStatusText"></div>
-      </div>
-    </section>
-
-    <section class="card" id="scanResultCard" hidden aria-label="보정 미리보기">
-      <div class="pv-head">
-        <h3 class="pv-title">보정 미리보기</h3>
-        <span class="hint" id="scanMeta"></span>
-      </div>
-      <div class="scan-holder" id="scanHolder">
-        <canvas id="scanCanvas" width="100" height="100" role="img" aria-label="보정된 문서 미리보기"></canvas>
-      </div>
-      <a class="btn-primary" id="btnScanSave" href="#" download="문서스캔.png">
-        <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
-        선명한 스캔 저장 · 공유 (PNG)
-      </a>
-      <div class="pv-sub-actions">
-        <button class="btn-secondary" type="button" id="btnScanRotate">
-          <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-          90° 회전
-        </button>
-        <button class="btn-secondary" type="button" id="btnScanCompare" aria-pressed="false">
-          <svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
-          <span id="btnScanCompareLabel">원본 보기</span>
-        </button>
-      </div>
-    </section>
-
-    <section class="card" id="scanFilterCard" hidden aria-label="보정 방식과 조절">
-      <div class="group">
-        <div class="label"><span>보정 방식</span><span class="hint" id="scanPresetHint"></span></div>
-        <div class="chips" id="scanPresetChips" role="group" aria-label="보정 방식"></div>
-      </div>
-      <div class="group">
-        <div class="label"><span>대비 · 선명도</span><span class="hint" id="scanContrastVal">60</span></div>
-        <input type="range" id="scanContrast" min="0" max="100" step="1" value="60" aria-label="대비·선명도">
-      </div>
-      <div class="group">
-        <div class="label"><span>밝기</span><span class="hint" id="scanBrightVal">50</span></div>
-        <input type="range" id="scanBright" min="0" max="100" step="1" value="50" aria-label="밝기">
-      </div>
-      <p class="scan-tip" id="scanTip">「사진 찍어 문서 스캔」 → 고르는 즉시 배경을 하얗게, 글자를 또렷하게 만듭니다. 기본은 도장·색까지 살리는 「깔끔 컬러」, 글자만 야무하게는 「선명 흑백」. 저장한 PNG는 카톡에서 원본 화질로 보내면 글자가 더 또렷해요.</p>
-    </section>
-  </section>
+  <footer class="tool-links" aria-label="다른 도구">
+    <a href="./scan/">문서 스캔 보정 →</a>
+    <a href="./roads/">도로관리청 검색 →</a>
+  </footer>
 </div>
 
 <!-- Mobile fixed bottom action bar -->
@@ -744,15 +615,18 @@
     green: { bg: "#10B981", fg: "#FFFFFF" }
   };
   const CASUALTY_STYLE = {
-    green: { bg: "#ECFDF5", dot: "#10B981", fg: "#065F46" },
-    amber: { bg: "#FEF3C7", dot: "#D97706", fg: "#92400E" },
-    red:   { bg: "#FEE2E2", dot: "#DC2626", fg: "#991B1B" }
+    green:  { bg: "#ECFDF5", dot: "#10B981", fg: "#065F46" },
+    amber:  { bg: "#FEF3C7", dot: "#D97706", fg: "#92400E" },
+    yellow: { bg: "#FEF9C3", dot: "#EAB308", fg: "#854D0E" },
+    orange: { bg: "#FFEDD5", dot: "#F97316", fg: "#9A3412" },
+    red:    { bg: "#FEE2E2", dot: "#DC2626", fg: "#991B1B" }
   };
+  const DEFAULT_ACTION = "소방·경찰 공동대응 중";
   const STATES = [
-    { id: "산불 발생", tone: "red", defaultAction: "재난발생 매뉴얼에 따른 대응 및 확인 중" },
-    { id: "신고접수", tone: "red", defaultAction: "관계부서 전파 및 현장 출동 상황 확인 중" },
-    { id: "출동·대응중", tone: "red", defaultAction: "소방·경찰 등 현장 대응 중, 추가 동향 파악" },
-    { id: "초기진압", tone: "amber", defaultAction: "현장 확인 및 추가 동향 파악 중" },
+    { id: "산불 발생", tone: "red", defaultAction: DEFAULT_ACTION },
+    { id: "신고접수", tone: "red", defaultAction: DEFAULT_ACTION },
+    { id: "출동·대응중", tone: "red", defaultAction: DEFAULT_ACTION },
+    { id: "초기진압", tone: "amber", defaultAction: DEFAULT_ACTION },
     { id: "진화완료", tone: "green", defaultAction: "잔불 정리 및 피해 규모 조사 예정" },
     { id: "조치완료", tone: "green", defaultAction: "상황 종료, 특이사항 없음" }
   ];
@@ -761,12 +635,32 @@
     "인명피해 없음",
     "확인 중",
     "확인 중 (추가 동향 파악)",
+    "경상",
+    "부상",
+    "중상",
+    "사망",
+    "심정지",
     "인명피해 발생"
   ];
+  // 인명피해 배지 색 — 없음=초록, 확인 중=주황, 경상=노랑, 부상·중상=주황, 사망·심정지·발생=빨강
+  const CASUALTY_TONE = {
+    "인명피해 없음": "green",
+    "확인 중 (없음)": "amber",
+    "확인 중": "amber",
+    "확인 중 (추가 동향 파악)": "amber",
+    "경상": "yellow",
+    "부상": "orange",
+    "중상": "orange",
+    "사망": "red",
+    "심정지": "red",
+    "인명피해 발생": "red"
+  };
+  // 상세 메모(예: "1명 (논산병원 이송)")를 받는 값들
+  const CASUALTY_SEVERITY = ["경상", "부상", "중상", "사망", "심정지", "인명피해 발생"];
   const ACTION_PRESETS = [
-    "재난발생 매뉴얼에 따른 대응 및 확인 중",
+    "소방·경찰 공동대응 중",
     "현장 확인 및 추가 동향 파악 중",
-    "소방·경찰 공동 대응 중",
+    "재난발생 매뉴얼에 따른 대응 및 확인 중",
     "잔불 정리 및 피해 조사 중",
     "추가 동향 확인 시 재보고 예정",
     "상황 종료, 특이사항 없음"
@@ -805,8 +699,7 @@
     headline: "관촉동 비닐하우스 화재",
     location: "충남 논산시 관촉동 367",
     situation: "비닐하우스 일부 소실, 초기 진압 상태",
-    action: "현장 확인 및 추가 동향 파악 중",
-    source: "행정안전부 자동상황전파 (소방청)",
+    action: DEFAULT_ACTION,
     footNote: "",
     reporter: safeGet(KEY_REPORTER) || "",
     actionTouched: false
@@ -845,12 +738,13 @@
     const isSanbul = type === "화재" && /산불/.test(state.headline + " " + state.situation);
     const typeLabel = isSanbul ? "화재(산불)" : type;
     const loc = state.location.trim();
-    const src = state.source.trim() || (loc ? `${loc} 일원` : "논산시 재난상황");
     const headline = state.headline.trim() || `${extractShortArea(loc) || "논산시"} ${type}`.trim();
+    const detail = state.casualtyDetail.trim();
+    const isSeverity = CASUALTY_SEVERITY.includes(state.casualty);
     const casualtyText = state.casualty === "인명피해 발생"
-      ? (state.casualtyDetail.trim() || "인명피해 발생 (상세 확인 중)")
-      : state.casualty;
-    const casTone = state.casualty === "인명피해 발생" ? "red" : (/없음/.test(state.casualty) ? "green" : "amber");
+      ? (detail || "인명피해 발생 (상세 확인 중)")
+      : (isSeverity && detail ? `${state.casualty} ${detail}` : state.casualty);
+    const casTone = CASUALTY_TONE[state.casualty] || "amber";
     const footerLeft = ("논산시 재난상황관리팀" + (state.reporter.trim() ? " " + state.reporter.trim() : "")).trim();
     const footNote = state.footNote.trim() || "추가 동향 확인 시 재보고";
     return {
@@ -860,7 +754,6 @@
       statusLabel: state.progress,
       statusTone: progressTone(state.progress),
       headline,
-      source: src,
       datetime: state.datetime.trim() || "-",
       location: loc || "-",
       situation: state.situation.trim() || "-",
@@ -877,7 +770,7 @@
     const m = buildCardModel();
     return [
       `[재난상황보고 · ${m.round}] ${m.headline}`,
-      `유형  ${m.typeLabel}   ·   ${m.source}`,
+      `유형  ${m.typeLabel}`,
       ``,
       `발생  ${m.datetime}`,
       `위치  ${m.location}`,
@@ -994,7 +887,7 @@
     const headLines = wrapLines(mc, model.headline, contentW, S.headSize, 800);
     const headTop = cy0 + S.headTopOff;
     const subTop = headTop + headLines.length * S.headLineH + 14;
-    const subText = `유형  ${model.typeLabel}   ·   ${model.source}`;
+    const subText = `유형  ${model.typeLabel}`;
     const subLines = wrapLines(mc, subText, contentW, S.subSize, 500);
     const headerBottom = subTop + subLines.length * S.subLineH + 28;
 
@@ -1361,11 +1254,14 @@
     el("location").value = state.location;
     el("situation").value = state.situation;
     el("action").value = state.action;
-    el("source").value = state.source;
     el("footNote").value = state.footNote;
     el("reporter").value = state.reporter;
     el("casualtyDetail").value = state.casualtyDetail;
-    el("casualtyDetail").style.display = state.casualty === "인명피해 발생" ? "block" : "none";
+    const showDetail = CASUALTY_SEVERITY.includes(state.casualty);
+    el("casualtyDetail").style.display = showDetail ? "block" : "none";
+    el("casualtyDetail").placeholder = state.casualty === "인명피해 발생"
+      ? "예: 경상 1명 논산병원 이송 (없으면 비워두기)"
+      : "예: 1명 (논산병원 이송) — 없으면 비워두기";
 
     renderChips("typeChips", TYPE_IDS, state.type, v => {
       state.type = v;
@@ -1419,7 +1315,6 @@
       location: state.location.trim(),
       situation: state.situation.trim(),
       action: state.action.trim(),
-      source: state.source.trim(),
       footNote: state.footNote.trim()
     };
     safeSet(KEY_PREFIX + id, JSON.stringify(rec));
@@ -1486,8 +1381,7 @@
         state.headline = rec.headline || "";
         state.location = rec.location || "";
         state.situation = rec.situation || "";
-        state.action = nr === "최종" ? "상황 종료, 특이사항 없음" : (rec.action || defaultActionFor(state.progress));
-        state.source = rec.source || "";
+        state.action = nr === "최종" ? "상황 종료, 특이사항 없음" : (rec.action || DEFAULT_ACTION);
         state.footNote = rec.footNote || "";
         state.actionTouched = false;
         syncInputs();
@@ -1888,11 +1782,6 @@
         situation = clean + (provider ? ` (${provider} 제공)` : "");
         found.push("내용");
       }
-      // subtitle: 행정안전부 자동상황전파 (산림청)
-      const siLine = extractLine(raw, ["시행"]);
-      const issuer = (siLine.split(/[-–—]/)[0] || "").replace(/\s+/g, " ").trim() || "행정안전부";
-      state.source = `${issuer} 자동상황전파${provider ? ` (${provider})` : ""}`.trim();
-      found.push("출처");
     } else {
       situation = extractBlock(raw, ["신고상황", "발생상황", "상황내용", "상황"]);
       if (!situation) {
@@ -1904,7 +1793,6 @@
         );
         situation = bodyLines.join(" ").replace(/\s+/g, " ").trim();
       }
-      state.source = "";
     }
     if (situation) state.situation = situation;
 
@@ -1934,13 +1822,19 @@
     found.push(`상태:${progress}`);
 
     // ---- casualty ----
+    const sevM = raw.match(/(심정지|사망|중상|부상|경상)/);
     if (/인명\s*피해\s*(없음|무|없다|0\b)/.test(raw)) {
       state.casualty = "인명피해 없음";
       state.casualtyDetail = "";
-    } else if (/사망|부상|중상|경상\s*자|\d+\s*명\s*(?:이송|다침|부상|사망)/.test(raw)) {
-      state.casualty = "인명피해 발생";
-      const cm = raw.match(/(?:사망|부상|중상|경상)[^\n.,]{0,20}/);
-      state.casualtyDetail = cm ? cm[0].replace(/\s+/g, " ").trim() : "";
+    } else if (sevM || /\d+\s*명\s*(?:이송|다침|부상|사망)/.test(raw)) {
+      const cm = raw.match(/(?:심정지|사망|중상|부상|경상)[^\n.,]{0,20}/);
+      if (sevM) {
+        state.casualty = sevM[1];
+        state.casualtyDetail = cm ? cm[0].replace(sevM[1], "").replace(/^[\s:·\-]+/, "").replace(/\s+/g, " ").trim() : "";
+      } else {
+        state.casualty = "인명피해 발생";
+        state.casualtyDetail = cm ? cm[0].replace(/\s+/g, " ").trim() : "";
+      }
     } else if (isAuto) {
       state.casualty = "확인 중 (추가 동향 파악)";
       state.casualtyDetail = "";
@@ -1951,7 +1845,7 @@
 
     // ---- action ----
     const explicitAction = extractBlock(raw, ["조치사항", "조치내용", "조치"]);
-    state.action = explicitAction || defaultActionFor(state.progress);
+    state.action = explicitAction || DEFAULT_ACTION;
     state.actionTouched = false;
 
     // ---- headline ----
@@ -2002,8 +1896,7 @@
     state.headline = "";
     state.location = "";
     state.situation = "";
-    state.action = defaultActionFor("신고접수");
-    state.source = "";
+    state.action = DEFAULT_ACTION;
     state.footNote = "";
     state.actionTouched = false;
     el("rawInput").value = "";
@@ -2247,7 +2140,6 @@
     state.location = "";
     state.situation = "";
     state.action = "";
-    state.source = "";
     state.footNote = "";
     state.actionTouched = false;
   }
@@ -2330,60 +2222,7 @@
     ocrRunOnFile(file);
   }
 
-  // ---------------- 기능 탭 (브리핑 카드 ↔ 문서 스캔 보정) ----------------
-  function setMode(mode) {
-    const m = mode === "scan" ? "scan" : "card";
-    el("appWrap").dataset.mode = m;
-    const tc = el("tabCard"), ts = el("tabScan");
-    tc.classList.toggle("active", m === "card");
-    ts.classList.toggle("active", m === "scan");
-    tc.setAttribute("aria-selected", m === "card" ? "true" : "false");
-    ts.setAttribute("aria-selected", m === "scan" ? "true" : "false");
-    el("colCardPreview").hidden = m === "scan";
-    el("colCardInput").hidden = m === "scan";
-    el("scanPanel").hidden = m !== "scan";
-    window.scrollTo({ top: 0, behavior: "auto" });
-  }
-
-  // ---------------- 문서 스캔 보정 (100% 브라우저 안 처리) ----------------
-  const SCAN_MAX_SIDE = 2000;
-  // 기본은 스캔 앱의 '매직 컬러'처럼: 글자는 진한 먹색, 종이·화면 배경은 하얗게,
-  // 도장·머리글의 색은 살리고 글자 테두리는 계단 없이 부드럽게(안티앨리어싱).
-  const SCAN_PRESETS = [
-    { id: "magic", label: "깔끔 컬러", hint: "기본·추천 · 도장·색까지 자연스럽게" },
-    { id: "bw", label: "선명 흑백", hint: "글자만 또렷한 부드러운 흑백" },
-    { id: "soft", label: "원본 보정", hint: "사진·그래프가 있는 보고서용" },
-    { id: "orig", label: "원본", hint: "보정 전 사진 그대로" }
-  ];
-  const scan = {
-    img: null, rot: 0, preset: "magic", contrast: 60, bright: 50,
-    compare: false, busy: false, w: 0, h: 0, stamp: null,
-    orig: null, bg: null, norm: null, sharp: null,
-    raf: 0, timer: 0, pngHref: "", pngBlob: null, pngTimer: null
-  };
-
-  function scanSetStatus(pct, text, phase) {
-    const box = el("scanStatus");
-    if (!box) return;
-    box.hidden = false;
-    box.dataset.state = phase || "run";
-    el("scanBarFill").style.width = Math.max(0, Math.min(100, Number(pct) || 0)).toFixed(1) + "%";
-    el("scanStatusText").textContent = text;
-  }
-
-  function scanSetBusy(busy) {
-    scan.busy = busy;
-    const block = el("scanBlock");
-    if (block) {
-      block.classList.toggle("is-busy", busy);
-      block.setAttribute("aria-busy", busy ? "true" : "false");
-    }
-    ["scanCameraInput", "scanAlbumInput"].forEach(id => { const inp = el(id); if (inp) inp.disabled = busy; });
-    const rb = el("btnScanRotate");
-    if (rb) rb.disabled = busy;
-  }
-
-  // Float32Array 박스 블러 (가로/세로 1차원씩, 가장자리는 가장 가까운 값으로)
+  // Float32Array 박스 블러 (가로/세로 1차원씩, 가장자리는 가장 가까운 값으로) — 사진 OCR 전처리에서도 쓴다
   function scanBoxBlurF(src, w, h, r) {
     const tmp = new Float32Array(w * h), out = new Float32Array(w * h);
     const win = 2 * r + 1;
@@ -2407,354 +2246,11 @@
     return out;
   }
 
-  // 원본 사진을 2000px 이하로 줄이고(필요하면 회전) 캔버스에 그린다.
-  function scanBuildOriginal() {
-    const img = scan.img;
-    const w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height;
-    const rot90 = scan.rot % 180 !== 0;
-    const srcW = rot90 ? h0 : w0, srcH = rot90 ? w0 : h0;
-    const k = Math.min(1, SCAN_MAX_SIDE / Math.max(srcW, srcH));
-    const w = Math.max(1, Math.round(srcW * k)), h = Math.max(1, Math.round(srcH * k));
-    const cv = document.createElement("canvas");
-    cv.width = w; cv.height = h;
-    const ctx = cv.getContext("2d", { willReadFrequently: true });
-    ctx.fillStyle = "#FFFFFF";
-    ctx.fillRect(0, 0, w, h);
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "high";
-    ctx.save();
-    if (scan.rot === 90) { ctx.translate(w, 0); ctx.rotate(Math.PI / 2); }
-    else if (scan.rot === 180) { ctx.translate(w, h); ctx.rotate(Math.PI); }
-    else if (scan.rot === 270) { ctx.translate(0, h); ctx.rotate(-Math.PI / 2); }
-    ctx.drawImage(img, 0, 0, w0 * k, h0 * k);
-    ctx.restore();
-    return cv;
-  }
-
-  // 종이(배경) 밝기 지도와 조명을 고른 밝기(0~255), 그리고 샤픈한 밝기를 계산한다.
-  function scanAnalyze(cv) {
-    const w = cv.width, h = cv.height, n = w * h;
-    const id = cv.getContext("2d").getImageData(0, 0, w, h);
-    const px = id.data;
-    const gray = new Float32Array(n);
-    for (let i = 0, j = 0; i < n; i++, j += 4) gray[i] = (px[j] * 299 + px[j + 1] * 587 + px[j + 2] * 114) / 1000;
-    // 배경 지도: 1/8 크기 평균 → 가벼운 블러 → 양선형 확대
-    const B = 8;
-    const mw = Math.max(1, Math.ceil(w / B)), mh = Math.max(1, Math.ceil(h / B));
-    const small = new Float32Array(mw * mh);
-    for (let my = 0; my < mh; my++) {
-      const y0 = my * B, y1 = Math.min(h, y0 + B);
-      for (let mx = 0; mx < mw; mx++) {
-        const x0 = mx * B, x1 = Math.min(w, x0 + B);
-        let s = 0, c = 0;
-        for (let y = y0; y < y1; y++) { const off = y * w; for (let x = x0; x < x1; x++) { s += gray[off + x]; c++; } }
-        small[my * mw + mx] = s / Math.max(1, c);
-      }
-    }
-    const blurred = scanBoxBlurF(small, mw, mh, 2);
-    const bg = new Float32Array(n);
-    for (let y = 0; y < h; y++) {
-      const fy = Math.min(mh - 1, Math.max(0, (y + 0.5) / B - 0.5));
-      const y0 = Math.floor(fy), y1 = Math.min(mh - 1, y0 + 1), ty = fy - y0;
-      const off = y * w;
-      for (let x = 0; x < w; x++) {
-        const fx = Math.min(mw - 1, Math.max(0, (x + 0.5) / B - 0.5));
-        const x0 = Math.floor(fx), x1 = Math.min(mw - 1, x0 + 1), tx = fx - x0;
-        const a = blurred[y0 * mw + x0] * (1 - tx) + blurred[y0 * mw + x1] * tx;
-        const b = blurred[y1 * mw + x0] * (1 - tx) + blurred[y1 * mw + x1] * tx;
-        bg[off + x] = a * (1 - ty) + b * ty;
-      }
-    }
-    // 배경으로 나눠 조명 얼룩·모니터 반사를 걷어낸 밝기
-    const norm = new Float32Array(n);
-    for (let i = 0; i < n; i++) {
-      const v = (gray[i] * 255) / Math.max(18, bg[i]);
-      norm[i] = v > 255 ? 255 : v;
-    }
-    // 샤픈(언샤프 마스크): 글자 획을 '아주 약하게'만 살짝 살린다(0.42 — 과한 테두리 번짐·하얀 테 없음)
-    const blur3 = scanBoxBlurF(norm, w, h, 1);
-    const sharp = new Float32Array(n);
-    for (let i = 0; i < n; i++) {
-      const v = norm[i] + 0.42 * (norm[i] - blur3[i]);
-      sharp[i] = v < 0 ? 0 : (v > 255 ? 255 : v);
-    }
-    return { id, bg, norm, sharp };
-  }
-
-  // 부드러운 톤 곡선(스무스 스텝): 어두운 점(lo)~흰 점(hi) 사이를 스무스하게 이어
-  // 글자 가장자리가 계단처럼 깎이지 않고 인쇄 PDF처럼 매끄럽게 남는다(1비트 0/255 이진화 안 함).
-  function scanTone(v, lo, hi, outLo, outHi) {
-    let t = (v - lo) / Math.max(1e-6, hi - lo);
-    if (t <= 0) return outLo;
-    if (t >= 1) return outHi;
-    t = t * t * (3 - 2 * t);
-    return outLo + (outHi - outLo) * t;
-  }
-
-  function scanRender() {
-    if (!scan.orig) return;
-    const w = scan.w, h = scan.h, n = w * h;
-    const cv = el("scanCanvas");
-    if (cv.width !== w) cv.width = w;
-    if (cv.height !== h) cv.height = h;
-    const ctx = cv.getContext("2d");
-    const out = ctx.createImageData(w, h);
-    const o = out.data;
-    const preset = scan.preset;
-    const c = scan.contrast / 100, br = scan.bright / 100;
-
-    if (scan.compare || preset === "orig") {
-      o.set(scan.orig.data);
-      ctx.putImageData(out, 0, 0);
-      scanSyncMeta();
-      if (!scan.compare) scanSchedulePng();
-      return;
-    }
-
-    if (preset === "magic") {
-      // 깔끔 컬러: 조명을 고른 색을 살린 채 배경은 하얗게, 글자는 진한 먹색(26~255)으로
-      // 부드러운 S 곡선을 통과시킨다(계단형 흑백 아님 — 도장·머리글 색도 살아남는다).
-      const px = scan.orig.data, bgA = scan.bg, norm = scan.norm, sharp = scan.sharp;
-      const lo = 160 - c * 46;                      // 대비 ↑ → 글자가 더 진하게
-      const hi = 205 - c * 16 + (br - 0.5) * 36;    // 밝기 ↑ → 배경이 더 하얗게
-      const span = Math.max(18, hi - lo);
-      const sat = 1.18;
-      for (let i = 0, j = 0; i < n; i++, j += 4) {
-        const gain = 255 / Math.max(18, bgA[i]);
-        let r0 = px[j] * gain, g0 = px[j + 1] * gain, b0 = px[j + 2] * gain;
-        const lum = (r0 * 299 + g0 * 587 + b0 * 114) / 1000;
-        const d = sharp[i] - norm[i];
-        r0 = lum + (r0 - lum) * sat + d;
-        g0 = lum + (g0 - lum) * sat + d;
-        b0 = lum + (b0 - lum) * sat + d;
-        o[j] = scanTone(r0, lo, lo + span, 26, 255);
-        o[j + 1] = scanTone(g0, lo, lo + span, 26, 255);
-        o[j + 2] = scanTone(b0, lo, lo + span, 26, 255);
-        o[j + 3] = 255;
-      }
-    } else if (preset === "bw") {
-      // 선명 흑백: 회색조를 부드러운 곡선으로 흰 배경 + 진한 먹색(30~250)으로
-      // — 날카로운 0/255 1비트가 아니라 글자 테두리가 매끄럽게 남는다.
-      const sharp = scan.sharp;
-      const lo = 146 - c * 22;
-      const hi = 198 - c * 14 + (br - 0.5) * 36;
-      const span = Math.max(18, hi - lo);
-      for (let i = 0, j = 0; i < n; i++, j += 4) {
-        const v = scanTone(sharp[i], lo, lo + span, 30, 250);
-        o[j] = o[j + 1] = o[j + 2] = v;
-        o[j + 3] = 255;
-      }
-    } else {
-      // 원본 보정(사진·그래프가 있는 보고서용): 색과 명암을 살리되 아주 약하게만 밝고 또렷하게
-      const px = scan.orig.data, bgA = scan.bg;
-      const gamma = 0.96 - c * 0.14;          // 대비 ↑ → 살짝 진하게
-      const k = 1.0 + c * 0.10;
-      for (let i = 0, j = 0; i < n; i++, j += 4) {
-        const g = Math.min(1.3, Math.max(0.85, 255 / Math.max(18, bgA[i])));
-        for (let ch = 0; ch < 3; ch++) {
-          let v = (px[j + ch] * g) / 255;
-          v = Math.pow(v < 0 ? 0 : (v > 1 ? 1 : v), gamma) * 255;
-          v = 128 + (v - 128) * k + (br - 0.5) * 40;
-          o[j + ch] = v < 0 ? 0 : (v > 255 ? 255 : v);
-        }
-        o[j + 3] = 255;
-      }
-    }
-    ctx.putImageData(out, 0, 0);
-    scanSyncMeta();
-    scanSchedulePng();
-  }
-
-  function scanRequestRender() {
-    if (scan.raf) return;
-    scan.raf = requestAnimationFrame(() => { scan.raf = 0; scanRender(); });
-  }
-
-  function scanSyncMeta() {
-    const meta = el("scanMeta");
-    if (!meta) return;
-    const p = SCAN_PRESETS.find(x => x.id === scan.preset) || SCAN_PRESETS[0];
-    meta.textContent = `${scan.w}×${scan.h} · ${scan.compare ? "원본 사진" : p.label}`;
-  }
-
-  function scanFileName() {
-    const d = scan.stamp || new Date();
-    const p2 = n => String(n).padStart(2, "0");
-    return `문서스캔-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.png`;
-  }
-
-  function scanSchedulePng() {
-    clearTimeout(scan.pngTimer);
-    scan.pngTimer = setTimeout(() => {
-      const cv = el("scanCanvas");
-      const done = blob => {
-        if (!blob) return;
-        if (scan.pngHref && scan.pngHref.startsWith("blob:")) { try { URL.revokeObjectURL(scan.pngHref); } catch (_) {} }
-        scan.pngHref = URL.createObjectURL(blob);
-        scan.pngBlob = blob;
-        const a = el("btnScanSave");
-        if (a) { a.href = scan.pngHref; a.download = scanFileName(); }
-      };
-      try { if (cv.toBlob) cv.toBlob(done, "image/png"); } catch (_) {}
-    }, 160);
-  }
-
-  function scanTriggerDownload(name) {
-    if (!scan.pngHref || scan.pngHref === "#") return false;
-    try {
-      const tmp = document.createElement("a");
-      tmp.href = scan.pngHref;
-      tmp.download = name;
-      tmp.rel = "noopener";
-      tmp.style.display = "none";
-      document.body.appendChild(tmp);
-      tmp.click();
-      setTimeout(() => { try { tmp.remove(); } catch (_) {} }, 1000);
-      return true;
-    } catch (_) { return false; }
-  }
-
-  function scanOnSaveTap(e) {
-    const name = scanFileName();
-    if (scan.pngBlob && typeof File === "function" && navigator.share) {
-      try {
-        const file = new File([scan.pngBlob], name, { type: "image/png" });
-        if (typeof navigator.canShare !== "function" || navigator.canShare({ files: [file] })) {
-          e.preventDefault();
-          const pr = navigator.share({ files: [file], title: "문서 스캔" });
-          if (pr && typeof pr.catch === "function") {
-            pr.catch(err => {
-              if (err && err.name === "AbortError") return;
-              if (scanTriggerDownload(name)) showToast("스캔 이미지를 저장했어요 · 카톡에 원본 화질로 보내 보세요");
-            });
-          }
-          return;
-        }
-      } catch (_) {}
-    }
-    if (!scan.pngHref || scan.pngHref === "#") {
-      e.preventDefault();
-      try {
-        const cv = el("scanCanvas");
-        scan.pngHref = cv.toDataURL("image/png");
-        if (scanTriggerDownload(name)) showToast("스캔 이미지를 저장했어요 · 카톡에 원본 화질로 보내 보세요");
-      } catch (_) { showToast("이미지를 만들지 못했어요. 잠시 후 다시 눌러 주세요"); }
-      return;
-    }
-    showToast("스캔 이미지를 저장했어요 · 카톡에 원본 화질로 보내 보세요");
-  }
-
-  function scanSetPreset(id) {
-    if (!SCAN_PRESETS.some(x => x.id === id)) return;
-    scan.preset = id;
-    if (scan.compare) scanSetCompare(false); else scanRequestRender();
-    renderScanPresets();
-  }
-
-  function renderScanPresets() {
-    const box = el("scanPresetChips");
-    if (!box) return;
-    box.innerHTML = "";
-    SCAN_PRESETS.forEach(p => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "chip" + (p.id === scan.preset ? " active" : "");
-      btn.textContent = p.label;
-      btn.setAttribute("aria-pressed", p.id === scan.preset ? "true" : "false");
-      btn.addEventListener("click", () => scanSetPreset(p.id));
-      box.appendChild(btn);
-    });
-    const cur = SCAN_PRESETS.find(x => x.id === scan.preset);
-    const hint = el("scanPresetHint");
-    if (hint && cur) hint.textContent = cur.hint;
-  }
-
-  function scanSetCompare(on) {
-    scan.compare = !!on && !!scan.orig;
-    const btn = el("btnScanCompare");
-    if (btn) btn.setAttribute("aria-pressed", scan.compare ? "true" : "false");
-    const lbl = el("btnScanCompareLabel");
-    if (lbl) lbl.textContent = scan.compare ? "보정 보기" : "원본 보기";
-    const holder = el("scanHolder");
-    if (holder) holder.classList.toggle("is-orig", scan.compare);
-    scanRender();
-  }
-
-  function scanRebuild() {
-    const origCanvas = scanBuildOriginal();
-    scan.w = origCanvas.width;
-    scan.h = origCanvas.height;
-    const a = scanAnalyze(origCanvas);
-    scan.orig = a.id;
-    scan.bg = a.bg;
-    scan.norm = a.norm;
-    scan.sharp = a.sharp;
-    scanRender();
-  }
-
-  function scanRotate() {
-    if (!scan.orig || scan.busy) return;
-    scan.rot = (scan.rot + 90) % 360;
-    scan.compare = false;
-    const btn = el("btnScanCompare");
-    if (btn) btn.setAttribute("aria-pressed", "false");
-    const lbl = el("btnScanCompareLabel");
-    if (lbl) lbl.textContent = "원본 보기";
-    const holder = el("scanHolder");
-    if (holder) holder.classList.remove("is-orig");
-    scanRebuild();
-    showToast("90° 돌렸어요");
-  }
-
-  async function scanRunOnFile(file) {
-    if (scan.busy || !file) return;
-    scanSetBusy(true);
-    scanSetStatus(8, "사진 불러오는 중…", "run");
-    try {
-      const img = await ocrLoadImage(file);
-      if (!img.naturalWidth && !img.width) throw new Error("empty-image");
-      scan.img = img;
-      scan.rot = 0;
-      scan.compare = false;
-      scan.stamp = new Date();
-      const btn = el("btnScanCompare");
-      if (btn) btn.setAttribute("aria-pressed", "false");
-      const lbl = el("btnScanCompareLabel");
-      if (lbl) lbl.textContent = "원본 보기";
-      const holder = el("scanHolder");
-      if (holder) holder.classList.remove("is-orig");
-      await new Promise(r => setTimeout(r, 30));
-      scanSetStatus(35, "조명을 고르게 하고 글자를 또렷하게 다듬는 중…", "run");
-      await new Promise(r => setTimeout(r, 30));
-      scanRebuild();
-      el("scanResultCard").hidden = false;
-      el("scanFilterCard").hidden = false;
-      scanSetStatus(100, "준비 완료! 보정 방식과 밝기를 바꿔 보면서 고르세요.", "done");
-      showToast("문서 사진을 불러왔어요 · 보정 방식을 골라 보세요");
-    } catch (err) {
-      scanSetStatus(100, "사진을 불러오지 못했어요. 다른 사진으로 다시 시도해 주세요.", "error");
-    } finally {
-      scanSetBusy(false);
-      ["scanCameraInput", "scanAlbumInput"].forEach(id => {
-        const inp = el(id);
-        if (inp) { try { inp.value = ""; } catch (_) {} }
-      });
-    }
-  }
-
-  function scanOnPick(e) {
-    const input = e.target;
-    const file = input.files && input.files[0];
-    if (!file) return;
-    scanRunOnFile(file);
-  }
-
   // ---------------- Events ----------------
   el("datetime").addEventListener("input", e => { state.datetime = e.target.value; updateAll(); });
   el("headline").addEventListener("input", e => { state.headline = e.target.value; updateAll(); });
   el("location").addEventListener("input", e => { state.location = e.target.value; updateAll(); });
   el("situation").addEventListener("input", e => { state.situation = e.target.value; updateAll(); });
-  el("source").addEventListener("input", e => { state.source = e.target.value; updateAll(); });
   el("footNote").addEventListener("input", e => { state.footNote = e.target.value; updateAll(); });
   el("casualtyDetail").addEventListener("input", e => { state.casualtyDetail = e.target.value; updateAll(); });
   el("action").addEventListener("input", e => { state.action = e.target.value; state.actionTouched = true; updateAll(); });
@@ -2786,28 +2282,8 @@
   el("ocrCameraInput").addEventListener("change", ocrOnPick);
   el("ocrAlbumInput").addEventListener("change", ocrOnPick);
 
-  // 기능 탭 · 문서 스캔 보정
-  el("tabCard").addEventListener("click", () => setMode("card"));
-  el("tabScan").addEventListener("click", () => setMode("scan"));
-  el("scanCameraInput").addEventListener("change", scanOnPick);
-  el("scanAlbumInput").addEventListener("change", scanOnPick);
-  el("btnScanRotate").addEventListener("click", scanRotate);
-  el("btnScanCompare").addEventListener("click", () => scanSetCompare(!scan.compare));
-  el("btnScanSave").addEventListener("click", scanOnSaveTap);
-  el("scanContrast").addEventListener("input", e => {
-    scan.contrast = Number(e.target.value) || 0;
-    el("scanContrastVal").textContent = String(scan.contrast);
-    scanRequestRender();
-  });
-  el("scanBright").addEventListener("input", e => {
-    scan.bright = Number(e.target.value) || 0;
-    el("scanBrightVal").textContent = String(scan.bright);
-    scanRequestRender();
-  });
-
   // ---------------- Init ----------------
   renderActionPresets();
-  renderScanPresets();
   syncInputs();
   updateAll();
   renderHistory();
